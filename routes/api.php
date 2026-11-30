@@ -11,12 +11,15 @@ use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\HistoryController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\KeluhanController;
+use App\Http\Controllers\Api\MidtransNotificationController;
 use App\Http\Controllers\Api\TopicGuideController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/auth/google', [AuthController::class, 'google']);
 Route::post('/register', [AuthController::class, 'register']);
+Route::post('/payments/midtrans/notification', MidtransNotificationController::class)
+    ->middleware('throttle:120,1')->name('payments.midtrans.notification');
 
 Route::middleware('auth:sanctum')->group(function () {
     // Auth

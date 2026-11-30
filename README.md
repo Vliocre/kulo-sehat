@@ -7,6 +7,14 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Pembayaran Premium dengan Midtrans Sandbox
+
+1. Buka **Settings → Access Keys → General Credentials** di dashboard Sandbox. Gunakan Server Key dengan izin **Snap Checkout: Write** dan **Core API: Read**. Simpan nilainya di `MIDTRANS_SERVER_KEY` dalam `.env` lokal dan gunakan `MIDTRANS_IS_PRODUCTION=false`.
+2. Jalankan `php artisan migrate` dan `npm run build`, lalu buka `/daftar-premium` sebagai pengguna terverifikasi.
+3. Set `MIDTRANS_NOTIFICATION_URL` ke URL HTTPS publik yang mengarah ke `/api/payments/midtrans/notification`. Laravel mengirim URL ini bersama checkout baru. Jika variabel dikosongkan, Midtrans memakai **Payment Notification URL** di dashboard. Saat menguji di localhost, tombol **Periksa status** juga bisa mengambil status pesanan langsung dari Sandbox.
+
+Isi `MIDTRANS_CLIENT_KEY` dengan Client Key Sandbox dari **Settings → Access Keys → General Credentials** untuk membuka Snap Pop-up di halaman pesanan. Checkout memakai halaman Midtrans saat Snap.js atau Client Key belum tersedia. Laravel mencocokkan status, ID pesanan, dan nominal dengan API Midtrans sebelum memperbarui masa aktif Premium.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

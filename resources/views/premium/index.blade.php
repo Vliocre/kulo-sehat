@@ -36,6 +36,17 @@
             </div>
         @endif
 
+        @if(!$paymentAvailable && !$errors->has('payment'))
+            <p class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900" role="status">Pembayaran Premium belum tersedia.</p>
+        @endif
+
+        @if($pendingPayment)
+            <a href="{{ route('premium.payments.show', $pendingPayment) }}" class="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-white px-5 py-4 text-sm text-emerald-800">
+                <span>{{ $pendingPayment->plan_name }} menunggu konfirmasi</span>
+                <span class="font-semibold">Lihat pembayaran</span>
+            </a>
+        @endif
+
         @if($user->hasActivePremium())
             <div class="mt-6 flex flex-col gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-800 sm:flex-row sm:items-center sm:justify-between">
                 <div><strong>Akun Anda sudah Premium.</strong> Masa aktif saat ini sampai {{ $user->premium_until->translatedFormat('d M Y') }}.</div>
@@ -71,7 +82,7 @@
                             x-text="'{{ !empty($plan['recommended']) ? 'Paling diminati' : 'Paket pilihan' }}'"
                         ></span>
                         <p class="text-sm font-bold text-emerald-700">{{ $plan['name'] }}</p>
-                        <div class="mt-3 flex items-end gap-2"><strong class="text-3xl text-slate-950">{{ $plan['price'] }}</strong><span class="pb-1 text-sm text-slate-500">/ {{ $plan['duration'] }}</span></div>
+                        <div class="mt-3 flex items-end gap-2"><strong class="text-3xl text-slate-950">Rp{{ number_format($plan['amount'], 0, ',', '.') }}</strong><span class="pb-1 text-sm text-slate-500">/ {{ $plan['days'] }} hari</span></div>
                         <p class="mt-4 min-h-[3rem] text-sm leading-6 text-slate-600">{{ $plan['description'] }}</p>
                         <ul class="mt-5 flex-1 space-y-3 text-sm text-slate-700">
                             <li class="flex gap-2"><span class="text-emerald-600">&#10003;</span> Chat lanjutan dengan dokter</li>
@@ -85,14 +96,14 @@
                             @if($selectedDoctor)<input type="hidden" name="doctor_id" value="{{ $selectedDoctor->id }}">@endif
                             <button
                                 :class="activePlan === '{{ $key }}' ? 'bg-emerald-600 shadow-lg shadow-emerald-500/20 hover:bg-emerald-500' : 'bg-slate-900 hover:bg-emerald-700'"
-                                class="w-full rounded-2xl px-5 py-3 text-sm font-bold text-white transition-all duration-300"
-                            >Daftar {{ $plan['name'] }}</button>
+                                @disabled(!$paymentAvailable)
+                                class="w-full rounded-2xl px-5 py-3 text-sm font-bold text-white transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-50"
+                            >Pilih {{ $plan['name'] }}</button>
                         </form>
                     </article>
                 @endforeach
             </div>
 
-            <p class="mt-7 text-center text-xs leading-5 text-slate-500">Dengan mendaftar, akun premium langsung aktif. Integrasi pembayaran dapat ditambahkan pada tahap berikutnya.</p>
         </section>
     </div>
 </main>

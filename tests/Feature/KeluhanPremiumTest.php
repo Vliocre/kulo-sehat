@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Keluhan;
 use App\Models\KeluhanPremium;
+use App\Models\PremiumPayment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -205,9 +207,7 @@ class KeluhanPremiumTest extends TestCase
             'pesan' => 'Pesan saat nonaktif',
         ]);
 
-        $this->actingAs($patient)
-            ->post(route('premium.activate'), ['plan' => 'monthly'])
-            ->assertRedirect(route('doctors.index'));
+        $this->payForPremium($patient, 'monthly');
 
         $this->assertTrue($patient->fresh()->hasActivePremium());
         $this->assertSame('paused', $conversation->fresh()->premium_status);
@@ -278,9 +278,11 @@ class KeluhanPremiumTest extends TestCase
             ->assertSee('Aktifkan Akun Premium')
             ->assertSee('Dokter Pilihan');
 
-        $this->actingAs($patient)
-            ->post(route('premium.activate'), ['doctor_id' => $doctor->id])
-            ->assertRedirect(route('doctors.index', ['doctor' => $doctor->id]));
+        $payment = $this->payForPremium($patient, 'monthly', $doctor);
+
+        $this->get(route('premium.payments.show', $payment))
+            ->assertOk()
+            ->assertSee(route('doctors.index', ['doctor' => $doctor->id]), false);
 
         $this->assertTrue($patient->fresh()->hasActivePremium());
 
@@ -308,9 +310,7 @@ class KeluhanPremiumTest extends TestCase
             ->assertSee('Premium 3 Bulan')
             ->assertSee('Premium Tahunan');
 
-        $this->actingAs($patient)
-            ->post(route('premium.activate'), ['plan' => 'quarterly'])
-            ->assertRedirect(route('doctors.index'));
+        $this->payForPremium($patient, 'quarterly');
 
         $premiumUser = $patient->fresh();
         $this->assertTrue($premiumUser->hasActivePremium());
@@ -320,6 +320,33 @@ class KeluhanPremiumTest extends TestCase
             ->get(route('profile.edit'))
             ->assertOk()
             ->assertSee('Premium');
+    }
+
+    private function payForPremium(User $patient, string $plan, ?User $doctor = null): PremiumPayment
+    {
+        config(['services.midtrans.server_key' => 'sandbox-test-key', 'services.midtrans.is_production' => false]);
+
+        $result = $this->actingAs($patient)
+            ->post(route('premium.activate'), ['plan' => $plan, 'doctor_id' => $doctor?->id]);
+        $payment = PremiumPayment::query()->where('user_id', $patient->id)->sole();
+        $result->assertRedirect(route('premium.payments.show', $payment));
+
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/*/status' => Http::response([
+                'status_code' => '200',
+                'order_id' => $payment->order_id,
+                'gross_amount' => $payment->amount.'.00',
+                'currency' => 'IDR',
+                'transaction_status' => 'settlement',
+            ]),
+        ]);
+
+        $this->post(route('premium.payments.refresh', $payment))
+            ->assertRedirect(route('premium.payments.show', $payment));
+
+        $patient->refresh();
+
+        return $payment;
     }
 
     public function test_premium_user_still_opens_registration_page_from_dashboard_button(): void

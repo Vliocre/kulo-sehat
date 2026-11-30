@@ -73,12 +73,7 @@
                             <div class="rounded-2xl border border-slate-100 p-4 text-sm text-slate-600"><strong class="block text-slate-900">Lampiran privat</strong>Gambar hanya dapat dibuka oleh peserta.</div>
                             <div class="rounded-2xl border border-slate-100 p-4 text-sm text-slate-600"><strong class="block text-slate-900">Riwayat aman</strong>Percakapan tetap tersimpan setelah selesai.</div>
                         </div>
-                        <p class="mt-5 rounded-2xl bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-700">Pendaftaran ini mengaktifkan akses premium selama 30 hari. Integrasi pembayaran dapat ditambahkan pada tahap berikutnya.</p>
-                        <form method="POST" action="{{ route('premium.activate') }}" class="mt-5">
-                            @csrf
-                            <input type="hidden" name="doctor_id" value="{{ $selectedDoctor->id }}">
-                            <button class="w-full rounded-2xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-500">Daftar Premium dan lanjutkan</button>
-                        </form>
+                        <a href="{{ route('premium.register', ['doctor' => $selectedDoctor->id]) }}" class="mt-5 block rounded-2xl bg-emerald-600 px-6 py-3.5 text-center text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-500">Pilih paket Premium</a>
                         <a href="{{ route('doctors.index') }}" class="mt-3 block text-center text-sm font-semibold text-slate-500 hover:text-emerald-700">Kembali pilih dokter lain</a>
                     </div>
                 </div>

@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
 use App\Http\Controllers\Admin\TopicGuideController as AdminTopicGuideController;
 use App\Http\Controllers\KalkulatorController;
 use App\Http\Controllers\KeluhanController;
+use App\Http\Controllers\PremiumPaymentController;
 use App\Http\Controllers\AiAssistantController;
 
 // RUTE PUBLIK
@@ -166,12 +167,19 @@ Route::middleware(['auth', 'verified', 'role:pengguna'])->group(function(){
         ->name('doctors.index');
 
     Route::get('/daftar-premium',
-        [KeluhanController::class, 'premiumRegistration'])
+        [PremiumPaymentController::class, 'index'])
         ->name('premium.register');
 
     Route::post('/daftar-premium',
-        [KeluhanController::class, 'activatePremium'])
-        ->name('premium.activate');
+        [PremiumPaymentController::class, 'store'])
+        ->middleware('throttle:12,1')->name('premium.activate');
+
+    Route::get('/premium/pembayaran/{payment}', [PremiumPaymentController::class, 'show'])
+        ->name('premium.payments.show');
+    Route::post('/premium/pembayaran/{payment}/bayar', [PremiumPaymentController::class, 'checkout'])
+        ->middleware('throttle:12,1')->name('premium.payments.checkout');
+    Route::post('/premium/pembayaran/{payment}/status', [PremiumPaymentController::class, 'refreshStatus'])
+        ->middleware('throttle:12,1')->name('premium.payments.refresh');
 
     Route::get('/percakapan-premium',
         [KeluhanController::class, 'premiumConversations'])
