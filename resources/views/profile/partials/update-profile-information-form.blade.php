@@ -1,4 +1,4 @@
-<section x-data="{ editMode: false }" class="space-y-6">
+<section x-data="{ editMode: {{ $errors->any() ? 'true' : 'false' }} }" class="space-y-6">
 
     <header class="space-y-2">
         <p class="text-xs uppercase tracking-[0.3em] text-green-500 font-semibold">Profil</p>
@@ -76,6 +76,7 @@
                 <div class="space-y-2"><label class="text-sm font-semibold text-gray-800">Spesialis</label><input type="text" name="specialty" maxlength="255" value="{{ old('specialty', $user->specialty) }}" class="w-full rounded-2xl border border-gray-200 px-4 py-3"></div>
                 <div class="space-y-2"><label class="text-sm font-semibold text-gray-800">Tempat praktik</label><input type="text" name="workplace" maxlength="255" value="{{ old('workplace', $user->workplace) }}" class="w-full rounded-2xl border border-gray-200 px-4 py-3"></div>
             </div>
+
         @endif
 
         <div class="grid md:grid-cols-3 gap-4">

@@ -16,10 +16,15 @@ class DoctorWithdrawalRequest extends Model
     protected $fillable = [
         'doctor_id',
         'amount',
+        'payout_method',
+        'payout_provider',
+        'payout_account_number',
         'status',
         'admin_note',
+        'proof_path',
         'processed_by',
         'processed_at',
+        'paid_at',
     ];
 
     protected function casts(): array
@@ -27,6 +32,7 @@ class DoctorWithdrawalRequest extends Model
         return [
             'amount' => 'integer',
             'processed_at' => 'datetime',
+            'paid_at' => 'datetime',
         ];
     }
 

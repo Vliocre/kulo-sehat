@@ -24,6 +24,12 @@
 
     $utilities = [
         [
+            'title' => 'Saldo & Penarikan',
+            'desc'  => 'Pantau pendapatan konsultasi, saldo tersedia, rekening, dan pengajuan pembayaran.',
+            'cta'   => 'Buka ringkasan keuangan',
+            'href'  => route('doctor.withdrawals.index')
+        ],
+        [
             'title' => 'Kelola Artikel',
             'desc'  => 'Edit, arsipkan, atau publikasikan artikel medis Anda.',
             'cta'   => 'Buka daftar',

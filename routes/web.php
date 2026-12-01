@@ -118,6 +118,7 @@ Route::middleware(['auth', 'verified', 'role:dokter'])
         Route::get('/dashboard', [DoctorDashboardController::class, 'index'])->name('dashboard');
         Route::get('/pengajuan-penarikan', [DoctorWithdrawalController::class, 'index'])->name('withdrawals.index');
         Route::post('/pengajuan-penarikan', [DoctorWithdrawalController::class, 'store'])->name('withdrawals.store');
+        Route::get('/pengajuan-penarikan/{withdrawal}/bukti', [DoctorWithdrawalController::class, 'proof'])->name('withdrawals.proof');
         Route::resource('articles', DoctorArticleController::class);
 });
 Route::middleware(['auth', 'verified', 'role:dokter'])->group(function () {
@@ -138,6 +139,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])
         Route::get('/withdrawals/{withdrawal}', [AdminWithdrawalController::class, 'show'])->name('withdrawals.show');
         Route::patch('/withdrawals/{withdrawal}/approve', [AdminWithdrawalController::class, 'approve'])->name('withdrawals.approve');
         Route::patch('/withdrawals/{withdrawal}/reject', [AdminWithdrawalController::class, 'reject'])->name('withdrawals.reject');
+        Route::post('/withdrawals/{withdrawal}/pay', [AdminWithdrawalController::class, 'pay'])->name('withdrawals.pay');
+        Route::get('/withdrawals/{withdrawal}/proof', [AdminWithdrawalController::class, 'proof'])->name('withdrawals.proof');
         Route::post('users/{user}/approve-doctor', [UserManagementController::class, 'approveDoctor'])->name('users.approve-doctor');
         Route::post('users/{user}/reject-doctor', [UserManagementController::class, 'rejectDoctor'])->name('users.reject-doctor');
         Route::get('/premium', [KeluhanController::class, 'indexPremiumAdmin'])->name('premium.index');

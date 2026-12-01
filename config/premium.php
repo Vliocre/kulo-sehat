@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'doctor_share_percent' => 30,
+
     'plans' => [
         'monthly' => [
             'name' => 'Premium Bulanan',
