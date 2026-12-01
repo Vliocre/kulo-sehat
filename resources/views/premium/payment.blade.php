@@ -45,7 +45,7 @@
                         <form method="POST" action="{{ route('premium.payments.checkout', $payment) }}" data-snap-checkout>
                             @csrf
                             <button class="rounded-xl bg-emerald-800 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60" type="submit">
-                                {{ $payment->checkout_url ? 'Buka kembali Midtrans' : 'Bayar di Midtrans' }}
+                                {{ $payment->checkout_url ? 'Lanjutkan pembayaran' : 'Pilih metode pembayaran' }}
                             </button>
                         </form>
                     @endif
