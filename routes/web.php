@@ -38,6 +38,21 @@ Route::get('/kategori/{category}/{topic}', [TopicLandingController::class, 'show
 Route::get('/panduan-topik', [TopicsExplorerController::class, 'index'])->middleware('auth')->name('topics.all');
 Route::get('/penulis/{user}', [AuthorProfileController::class, 'show'])->name('authors.show');
 
+// Mobile WebView helper endpoints (Cloudflare Turnstile & Midtrans finish return)
+Route::get('/captcha/turnstile', function () {
+    return response()->view('auth.turnstile-mobile', [
+        'siteKey' => config('services.turnstile.site_key'),
+    ])->header('Cache-Control', 'no-store');
+})->name('mobile.turnstile.widget');
+
+Route::get('/payments/midtrans/mobile-return', function () {
+    return response(
+        '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pembayaran Diproses</title><style>body{font-family:sans-serif;background:#F4F8F7;color:#0F2623;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center}.card{background:#fff;padding:28px 24px;border-radius:20px;max-width:340px;box-shadow:0 8px 24px rgba(11,99,87,.08)}h1{font-size:18px;margin:0 0 8px;color:#0B6357}p{font-size:13px;color:#526A65;margin:0;line-height:1.5}</style></head><body><div class="card"><h1>Kembali ke Aplikasi Helavio</h1><p>Pembayaran sedang diverifikasi otomatis. Silakan tutup jendela ini jika aplikasi belum kembali secara otomatis.</p></div></body></html>',
+        200,
+        ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-store']
+    );
+})->name('payments.midtrans.mobile-return');
+
 
 // RUTE OTENTIKASI
 Route::get('/dashboard', function () {

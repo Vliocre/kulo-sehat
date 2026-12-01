@@ -5,6 +5,7 @@ namespace App\Services\Payments;
 use App\Models\Keluhan;
 use App\Models\PremiumPayment;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -39,23 +40,57 @@ class PremiumPayments
         }, 3);
     }
 
-    public function checkout(PremiumPayment $payment, string $returnUrl): ?PremiumPayment
-    {
+    /** @param list<string> $enabledPayments */
+    public function checkout(
+        PremiumPayment $payment,
+        string $returnUrl,
+        array $enabledPayments = [],
+    ): ?PremiumPayment {
         if ($payment->expires_at->isPast()) {
             $this->synchronize($payment);
 
             return null;
         }
 
-        return DB::transaction(function () use ($payment, $returnUrl) {
+        return DB::transaction(function () use ($payment, $returnUrl, $enabledPayments) {
             $current = PremiumPayment::query()->lockForUpdate()->findOrFail($payment->id);
 
             if ($current->status !== PremiumPayment::PENDING || $current->expires_at->isPast()) {
                 return null;
             }
 
+            $channels = array_values(array_filter($enabledPayments, 'is_string'));
+            $channelSig = implode(',', $channels);
+            $cacheKey = "premium_checkout_channels:{$current->id}";
+
             if ($current->checkout_url === null) {
-                $current->update($this->midtrans->createCheckout($current, $returnUrl));
+                $current->update($this->midtrans->createCheckout($current, $returnUrl, $channels));
+                if ($channelSig !== '') {
+                    Cache::put($cacheKey, $channelSig, now()->addDay());
+                }
+
+                return $current;
+            }
+
+            // Midtrans binds each order_id permanently to its initial Snap token's enabled_payments.
+            // If the user switches payment method on an unpaid order, rotate to a fresh order_id.
+            if ($channelSig !== '' && Cache::get($cacheKey) !== $channelSig) {
+                $current->update(['status' => PremiumPayment::CANCELLED]);
+
+                $fresh = PremiumPayment::create([
+                    'user_id' => $current->user_id,
+                    'doctor_id' => $current->doctor_id,
+                    'order_id' => 'premium-'.Str::uuid(),
+                    'plan' => $current->plan,
+                    'plan_name' => $current->plan_name,
+                    'days' => $current->days,
+                    'amount' => $current->amount,
+                    'expires_at' => now()->addDay(),
+                ]);
+                $fresh->update($this->midtrans->createCheckout($fresh, $returnUrl, $channels));
+                Cache::put("premium_checkout_channels:{$fresh->id}", $channelSig, now()->addDay());
+
+                return $fresh;
             }
 
             return $current;

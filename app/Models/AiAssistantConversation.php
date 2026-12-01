@@ -17,6 +17,6 @@ class AiAssistantConversation extends Model
 
     public function messages(): HasMany
     {
-        return $this->hasMany(AiAssistantMessage::class)->oldest();
+        return $this->hasMany(AiAssistantMessage::class, 'conversation_id')->oldest();
     }
 }

@@ -4,16 +4,32 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\Security\TurnstileVerifier;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    public function captchaConfig(TurnstileVerifier $turnstile)
+    {
+        $enabled = $turnstile->isConfigured();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'enabled' => $enabled,
+                'provider' => 'cloudflare_turnstile',
+                'site_key' => $enabled ? $turnstile->siteKey() : null,
+                'widget_url' => route('mobile.turnstile.widget'),
+            ],
+        ]);
+    }
     /**
      * Login user dan generate token
      */
@@ -44,7 +60,9 @@ class AuthController extends Controller
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'role' => $user->role ?? 'pengguna'
+                    'role' => $user->role ?? 'pengguna',
+                    'is_premium' => $user->hasActivePremium(),
+                    'premium_until' => $user->premium_until?->toIso8601String(),
                 ]
             ]);
         } catch (ValidationException $e) {
@@ -54,9 +72,11 @@ class AuthController extends Controller
                 'errors' => $e->errors()
             ], 422);
         } catch (\Exception $e) {
+            Log::error('API login error', ['exception' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+                'message' => 'Terjadi kesalahan pada server. Silakan coba lagi.'
             ], 500);
         }
     }
@@ -154,7 +174,9 @@ class AuthController extends Controller
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'role' => $user->role ?? 'pengguna'
+                    'role' => $user->role ?? 'pengguna',
+                    'is_premium' => $user->hasActivePremium(),
+                    'premium_until' => $user->premium_until?->toIso8601String(),
                 ]
             ]);
         } catch (ValidationException $e) {
@@ -164,9 +186,11 @@ class AuthController extends Controller
                 'errors' => $e->errors()
             ], 422);
         } catch (\Exception $e) {
+            Log::error('API login error', ['exception' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+                'message' => 'Terjadi kesalahan pada server. Silakan coba lagi.'
             ], 500);
         }
     }
@@ -174,21 +198,40 @@ class AuthController extends Controller
     /**
      * Register user baru
      */
-    public function register(Request $request)
+    public function register(Request $request, TurnstileVerifier $turnstile)
     {
         try {
-            $request->validate([
+            $rules = [
                 'name' => 'required|string|max:255',
                 'email' => 'required|email|unique:users,email',
-                'password' => 'required|min:6|confirmed'
+                'password' => 'required|min:6|confirmed',
+                'phone' => 'nullable|string|max:30',
+                'age' => 'nullable|integer|min:1|max:120',
+            ];
+
+            if ($turnstile->isConfigured()) {
+                $rules['turnstile_token'] = 'required|string';
+            }
+
+            $validated = $request->validate($rules, [
+                'turnstile_token.required' => 'Silakan selesaikan CAPTCHA terlebih dahulu.',
             ]);
 
+            if ($turnstile->isConfigured()) {
+                $turnstile->verify($validated['turnstile_token'], $request->ip());
+            }
+
             $user = User::create([
-                'name' => $request->name,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'role' => 'pengguna'
+                'name' => $validated['name'],
+                'email' => strtolower($validated['email']),
+                'password' => Hash::make($validated['password']),
+                'phone' => $validated['phone'] ?? null,
+                'age' => $validated['age'] ?? null,
+                'role' => 'pengguna',
+                'doctor_verification_status' => 'not_required',
             ]);
+
+            event(new Registered($user));
 
             $token = $user->createToken('mobile-token')->plainTextToken;
 
@@ -200,7 +243,11 @@ class AuthController extends Controller
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
-                    'role' => $user->role
+                    'role' => $user->role,
+                    'phone' => $user->phone,
+                    'age' => $user->age,
+                    'is_premium' => $user->hasActivePremium(),
+                    'premium_until' => $user->premium_until?->toIso8601String(),
                 ]
             ], 201);
         } catch (ValidationException $e) {
@@ -210,9 +257,11 @@ class AuthController extends Controller
                 'errors' => $e->errors()
             ], 422);
         } catch (\Exception $e) {
+            Log::error('API register error', ['exception' => $e->getMessage()]);
+
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+                'message' => 'Terjadi kesalahan pada server. Silakan coba lagi.'
             ], 500);
         }
     }

@@ -27,6 +27,8 @@ class ProfileController extends Controller
                     'height' => $user->height ?? null,
                     'weight' => $user->weight ?? null,
                     'about' => $user->about ?? null,
+                    'is_premium' => $user->hasActivePremium(),
+                    'premium_until' => $user->premium_until?->toIso8601String(),
                 ]
             ]);
         } catch (\Exception $e) {

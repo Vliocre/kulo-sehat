@@ -20,9 +20,15 @@ class MidtransGateway
         return 'https://'.$this->checkoutHost().'/snap/snap.js';
     }
 
-    /** @return array{checkout_url: string, checkout_token: string} */
-    public function createCheckout(PremiumPayment $payment, string $returnUrl): array
-    {
+    /**
+     * @param  list<string>  $enabledPayments
+     * @return array{checkout_url: string, checkout_token: string}
+     */
+    public function createCheckout(
+        PremiumPayment $payment,
+        string $returnUrl,
+        array $enabledPayments = [],
+    ): array {
         $host = $this->checkoutHost();
         $client = $this->client();
         $notificationUrl = config('services.midtrans.notification_url');
@@ -36,28 +42,42 @@ class MidtransGateway
             $client->withHeader('X-Override-Notification', $notificationUrl);
         }
 
+        $payload = [
+            'transaction_details' => [
+                'order_id' => $payment->order_id,
+                'gross_amount' => $payment->amount,
+            ],
+            'item_details' => [[
+                'id' => $payment->plan,
+                'name' => $payment->plan_name,
+                'price' => $payment->amount,
+                'quantity' => 1,
+            ]],
+            'credit_card' => ['secure' => true],
+            'page_expiry' => ['duration' => 24, 'unit' => 'hour'],
+            'expiry' => [
+                'start_time' => $payment->expires_at->copy()->subDay()
+                    ->timezone('Asia/Jakarta')->format('Y-m-d H:i:s O'),
+                'duration' => 24,
+                'unit' => 'hour',
+            ],
+            'callbacks' => ['finish' => $returnUrl],
+        ];
+
+        $channels = array_values(array_filter($enabledPayments, 'is_string'));
+        if ($channels !== []) {
+            $payload['enabled_payments'] = $channels;
+        }
+
         try {
-            $response = $client->post("https://{$host}/snap/v1/transactions", [
-                'transaction_details' => [
-                    'order_id' => $payment->order_id,
-                    'gross_amount' => $payment->amount,
-                ],
-                'item_details' => [[
-                    'id' => $payment->plan,
-                    'name' => $payment->plan_name,
-                    'price' => $payment->amount,
-                    'quantity' => 1,
-                ]],
-                'credit_card' => ['secure' => true],
-                'page_expiry' => ['duration' => 24, 'unit' => 'hour'],
-                'expiry' => [
-                    'start_time' => $payment->expires_at->copy()->subDay()
-                        ->timezone('Asia/Jakarta')->format('Y-m-d H:i:s O'),
-                    'duration' => 24,
-                    'unit' => 'hour',
-                ],
-                'callbacks' => ['finish' => $returnUrl],
-            ]);
+            $response = $client->post("https://{$host}/snap/v1/transactions", $payload);
+
+            // If a specific channel is disabled in merchant Sandbox/Production settings,
+            // fall back once to all merchant-enabled Snap channels instead of failing checkout.
+            if ($response->status() === 400 && isset($payload['enabled_payments'])) {
+                unset($payload['enabled_payments']);
+                $response = $client->post("https://{$host}/snap/v1/transactions", $payload);
+            }
         } catch (ConnectionException) {
             throw new MidtransException('Koneksi checkout Midtrans gagal.');
         }
