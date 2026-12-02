@@ -475,9 +475,10 @@
 
             L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                subdomains: 'abcd',
                 maxZoom: 19,
-                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
             }).addTo(map);
 
             const hospitalLayer = L.layerGroup().addTo(map);
@@ -717,15 +718,28 @@
                 `;
 
                 try {
-                    const response = await fetch('https://overpass-api.de/api/interpreter', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'text/plain;charset=UTF-8',
-                        },
-                        body: query.trim(),
-                    });
+                    const endpoints = [
+                        'https://overpass-api.de/api/interpreter',
+                        'https://overpass.kumi.systems/api/interpreter',
+                    ];
+                    let response = null;
+                    for (const endpoint of endpoints) {
+                        try {
+                            const attempt = await fetch(endpoint, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'text/plain;charset=UTF-8',
+                                },
+                                body: query.trim(),
+                            });
+                            if (attempt.ok) {
+                                response = attempt;
+                                break;
+                            }
+                        } catch (_) {}
+                    }
 
-                    if (!response.ok) {
+                    if (!response || !response.ok) {
                         throw new Error('Gagal mengambil data rumah sakit.');
                     }
 

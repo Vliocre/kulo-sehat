@@ -7,6 +7,19 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Artikel berita kesehatan (Desember 2026)
+
+Tersedia 20 ringkasan berita November 2026 dari Kemenkes dan WHO, dengan tautan sumber, tanggal rilis, dan foto ilustrasi Unsplash. Foto disertakan di `database/seeders/assets/health-news` beserta manifest sumber dan lisensi. Beberapa artikel menggunakan foto ilustrasi yang sama; foto bukan dokumentasi peristiwa.
+
+Setelah migrasi dan data kategori serta akun admin tersedia, jalankan:
+
+```sh
+php artisan storage:link
+php artisan db:seed --class=HealthNewsSeeder
+```
+
+Seeder menambahkan artikel berstatus `published` dan dapat dijalankan ulang tanpa menggandakan atau menimpa artikel yang sudah ada. Data naskah dan sumber berada di `database/seeders/data/health-news-2026-12.json`. Buka `/artikel` setelah login untuk melihat hasilnya.
+
 ## Pembayaran Premium dengan Midtrans Sandbox
 
 1. Buka **Settings → Access Keys → General Credentials** di dashboard Sandbox. Gunakan Server Key dengan izin **Snap Checkout: Write** dan **Core API: Read**. Simpan nilainya di `MIDTRANS_SERVER_KEY` dalam `.env` lokal dan gunakan `MIDTRANS_IS_PRODUCTION=false`.
