@@ -106,6 +106,7 @@ class MobileSyncChatAndAiTest extends TestCase
 
     public function test_mobile_ai_assistant_persists_messages_images_and_isolates_owners(): void
     {
+        config(['services.deepseek.api_key' => '']);
         Storage::fake('local');
 
         $user = User::factory()->create(['role' => 'pengguna']);
@@ -184,5 +185,51 @@ class MobileSyncChatAndAiTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2, 'data.messages')
             ->assertJsonPath('data.messages.1.role', 'assistant');
+    }
+
+    public function test_mobile_ai_assistant_uses_deepseek_vision_when_image_is_attached(): void
+    {
+        Storage::fake('local');
+
+        config([
+            'services.deepseek.api_key' => 'sk-test-deepseek-key',
+            'services.deepseek.base_url' => 'https://api.deepseek.com',
+            'services.deepseek.model' => 'deepseek-chat',
+            'services.deepseek.vision_model' => 'deepseek-flash',
+        ]);
+
+        Http::fake([
+            'https://api.deepseek.com/chat/completions' => Http::response([
+                'choices' => [[
+                    'message' => [
+                        'role' => 'assistant',
+                        'content' => 'Pada foto tampak area kemerahan dan lepuhan kecil di kulit jari. Ini bisa mengarah ke dermatitis kontak atau infeksi kulit; jaga kebersihan dan periksakan ke dokter.',
+                    ],
+                ]],
+            ], 200),
+        ]);
+
+        $user = User::factory()->create(['role' => 'pengguna']);
+        Sanctum::actingAs($user);
+
+        $this->post('/api/ai-assistant/messages', [
+            'content' => 'ini kenapa?',
+            'image' => $this->fakePng('ruam.png'),
+        ], ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->assertJsonPath('data.ai_available', true)
+            ->assertJsonPath('data.reply.role', 'assistant');
+
+        Http::assertSent(function ($request) {
+            $body = $request->data();
+            $lastMessage = end($body['messages']);
+
+            return $body['model'] === 'deepseek-flash'
+                && ($body['thinking']['type'] ?? null) === 'disabled'
+                && is_array($lastMessage['content'])
+                && ($lastMessage['content'][0]['type'] ?? null) === 'text'
+                && ($lastMessage['content'][1]['type'] ?? null) === 'image_url'
+                && str_starts_with($lastMessage['content'][1]['image_url']['url'] ?? '', 'data:image/png;base64,');
+        });
     }
 }
