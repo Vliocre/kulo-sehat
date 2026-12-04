@@ -11,8 +11,25 @@
 
 <header data-aos="fade-down" data-aos-duration="520" data-aos-delay="0" {{ $attributes->merge(['class' => trim($class . ' z-50')]) }}>
     <div class="relative z-50 max-w-7xl mx-auto bg-white/95 backdrop-blur-sm rounded-[28px] shadow-lg">
-        <nav class="px-6 py-4">
-            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <nav x-data="{ mobileOpen: false }" class="px-4 py-4 sm:px-6">
+            <div class="flex items-center justify-between lg:hidden">
+                <a href="{{ route('home') }}" class="text-xl font-bold">
+                    <span class="text-green-600">HelaVio</span>
+                </a>
+                <button type="button" @click="mobileOpen = !mobileOpen"
+                        class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 text-gray-600 transition hover:border-green-300 hover:text-green-600"
+                        :aria-expanded="mobileOpen.toString()" aria-controls="public-navigation-menu" aria-label="Buka menu navigasi">
+                    <svg x-show="!mobileOpen" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                    <svg x-show="mobileOpen" x-cloak class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="public-navigation-menu" class="flex-col gap-4 lg:!flex lg:flex-row lg:items-center lg:justify-between"
+                 :class="mobileOpen ? 'flex' : 'hidden'">
 
                 {{-- ================= LEFT MENU ================= --}}
                 <div class="flex items-center gap-6 flex-wrap text-sm font-medium">
@@ -117,7 +134,7 @@
                 </div>
 
                 {{-- ================= BRAND ================= --}}
-                <div class="text-center">
+                <div class="hidden text-center lg:block">
                     <a href="{{ route('home') }}"
                        class="text-xl font-bold">
                         <span class="text-green-600">HelaVio</span>

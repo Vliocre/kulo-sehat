@@ -174,8 +174,9 @@
                         <div class="mt-5 rounded-2xl bg-slate-50 px-4 py-4 text-left">
                             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Rekomendasi Artikel</p>
                             <p id="messageText" class="mt-2 text-sm text-slate-600">
-                                {{ $bmiResult['note'] ?? 'Hitung BMI Anda terlebih dahulu untuk melihat rekomendasi artikel yang sesuai.' }}
-                            </p>jhvffvd bvcxzz                                  <a id="articleCta"
+                            {{ $bmiResult['note'] ?? 'Hitung BMI Anda terlebih dahulu untuk melihat rekomendasi artikel yang sesuai.' }}
+                        </p>
+                        <a id="articleCta"
                                href="{{ $bmiResult ? route('articles.public.index', ['category' => $bmiResult['article_slug'], 'from' => 'kalkulator']) : route('articles.public.index') }}"
                                class="mt-4 inline-flex items-center rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
                                 {{ $bmiResult ? 'Baca Artikel ' . $bmiResult['category'] : 'Lihat Artikel' }}

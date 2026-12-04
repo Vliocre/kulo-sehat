@@ -55,8 +55,10 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 </head>
 <body class="font-sans bg-gradient-to-br from-emerald-50 via-white to-lime-100 text-gray-900">
-    <div class="min-h-screen flex">
-        <aside class="w-72 flex-shrink-0 bg-white/85 backdrop-blur border-r border-emerald-100 shadow-lg flex flex-col">
+    <div x-data="{ sidebarOpen: false }" class="min-h-screen flex">
+        <div x-show="sidebarOpen" x-cloak @click="sidebarOpen = false"
+             class="fixed inset-0 z-40 bg-slate-950/40 lg:hidden" aria-hidden="true"></div>
+        <aside :class="{ 'translate-x-0': sidebarOpen }" class="fixed inset-y-0 left-0 z-50 flex w-72 -translate-x-full flex-col border-r border-emerald-100 bg-white/85 shadow-lg backdrop-blur transition-transform duration-200 lg:relative lg:inset-auto lg:z-auto lg:translate-x-0">
             <div class="px-8 py-10">
                 <span class="text-2xl font-bold text-emerald-600">Hela</span><span class="text-2xl font-bold text-gray-900">Vio</span>
                 <p class="text-sm text-gray-500 mt-1">Healthcare Admin Panel</p>
@@ -80,9 +82,17 @@
                 </div>
             </div>
         </aside>
-        <div class="flex-1 flex flex-col">
-            <header class="bg-white/80 backdrop-blur border-b border-emerald-100 px-6 lg:px-10 py-4 flex items-center justify-between">
-                <div>
+        <div class="min-w-0 flex-1 flex flex-col">
+            <header class="flex items-center justify-between border-b border-emerald-100 bg-white/80 px-4 py-4 backdrop-blur sm:px-6 lg:px-10">
+                <div class="flex min-w-0 items-center gap-3">
+                    <button type="button" @click="sidebarOpen = true"
+                            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-200 text-gray-600 transition hover:border-emerald-300 hover:text-emerald-600 lg:hidden"
+                            aria-label="Buka menu admin">
+                        <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                        </svg>
+                    </button>
+                    <div class="min-w-0">
                     <p class="text-sm text-gray-500">
                         @hasSection('header-subtitle')
                             @yield('header-subtitle')
@@ -90,26 +100,27 @@
                             Halo, Admin
                         @endif
                     </p>
-                    <h1 class="text-2xl font-bold text-gray-900">
+                    <h1 class="truncate text-xl font-bold text-gray-900 sm:text-2xl">
                         @hasSection('header-title')
                             @yield('header-title')
                         @else
                             {{ $documentTitle }}
                         @endif
                     </h1>
+                    </div>
                 </div>
-                <div class="flex items-center gap-3">
+                <div class="ml-3 flex shrink-0 items-center gap-3">
                     @yield('header-actions')
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:text-red-500 hover:border-red-300 transition">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12H3m12 0l-4-4m4 4l-4 4"/></svg>
-                            Log Out
+                            <span class="hidden sm:inline">Log Out</span>
                         </button>
                     </form>
                 </div>
             </header>
-            <main class="flex-1 px-6 lg:px-10 py-8 space-y-8 page-enter">
+            <main class="min-w-0 flex-1 space-y-8 px-4 py-6 page-enter sm:px-6 sm:py-8 lg:px-10">
                 @yield('content')
             </main>
         </div>
