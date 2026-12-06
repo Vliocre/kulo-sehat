@@ -42,12 +42,12 @@
             : null;
     @endphp
 
-    <main data-aos-disabled class="flex-1 py-6">
-        <div class="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-0">
-            <div class="grid lg:grid-cols-[260px_minmax(0,1fr)] gap-5 items-stretch">
+    <main data-aos-disabled class="flex-1 py-4 sm:py-6">
+        <div class="max-w-[1120px] mx-auto px-3 sm:px-6 lg:px-0">
+            <div class="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-4 sm:gap-5 items-stretch">
 
                 {{-- Left 260px Flat White Utility Panel --}}
-                <aside class="rounded-[20px] bg-white p-5 flex flex-col justify-between lg:h-[calc(100dvh-120px)]">
+                <aside class="min-w-0 rounded-[20px] bg-white p-5 flex flex-col justify-between lg:h-[calc(100dvh-120px)]">
                     <div>
                         {{-- Alice Identity --}}
                         <div class="flex items-center gap-3">
@@ -118,7 +118,7 @@
                 </aside>
 
                 {{-- Right Flat White Chat Canvas --}}
-                <section class="rounded-[20px] bg-white flex flex-col overflow-hidden min-h-[580px] lg:h-[calc(100dvh-120px)]">
+                <section class="min-w-0 rounded-[20px] bg-white flex flex-col overflow-hidden min-h-[580px] lg:h-[calc(100dvh-120px)]">
                     {{-- Header --}}
                     <div class="border-b border-[#DCE8E5] px-5 sm:px-7 py-4 flex items-center gap-3">
                         <h1 class="text-sm sm:text-[15px] font-bold text-[#0F2623]">
@@ -287,7 +287,7 @@
                     </div>
 
                     {{-- Composer --}}
-                    <div class="border-t border-[#DCE8E5] bg-white px-5 sm:px-7 py-4">
+                    <div class="border-t border-[#DCE8E5] bg-white px-3 sm:px-7 py-3 sm:py-4">
                         <div
                             id="notice"
                             class="mb-3 hidden rounded-[12px] px-4 py-2.5 text-xs font-medium leading-5"
@@ -297,25 +297,25 @@
 
                         <div id="image-preview" class="mb-3 hidden flex-wrap gap-2.5" aria-live="polite"></div>
 
-                        <form id="chat-form" enctype="multipart/form-data" class="flex items-center gap-3">
+                        <form id="chat-form" enctype="multipart/form-data" class="flex w-full min-w-0 items-end gap-2 sm:gap-3">
                             <label for="message" class="sr-only">Tulis keluhan atau pertanyaan</label>
 
-                            <div class="flex-1 flex items-center gap-2 rounded-full border border-[#DCE8E5] bg-[#F4F8F7] pl-5 pr-2 py-1.5 focus-within:border-[#0B6357] focus-within:bg-white transition">
+                            <div class="min-w-0 flex-1 flex items-end gap-1.5 sm:gap-2 rounded-[24px] border border-[#DCE8E5] bg-[#F4F8F7] pl-3.5 sm:pl-5 pr-1.5 sm:pr-2 py-1.5 focus-within:border-[#0B6357] focus-within:bg-white transition">
                                 <textarea
                                     id="message"
                                     rows="1"
                                     maxlength="2000"
-                                    placeholder="Tulis keluhan atau pertanyaan..."
-                                    class="max-h-28 min-h-[36px] flex-1 resize-none border-0 bg-transparent py-2 text-sm leading-5 text-[#0F2623] placeholder:text-[#6E8580] focus:ring-0"
+                                    placeholder="Tulis keluhan..."
+                                    class="min-w-0 w-full flex-1 max-h-28 min-h-[36px] resize-none overflow-y-hidden border-0 bg-transparent px-0 py-2 text-[13.5px] sm:text-sm leading-5 text-[#0F2623] placeholder:text-[#6E8580] focus:ring-0 focus:outline-none"
                                 >{{ $initialPrompt }}</textarea>
 
                                 <label
                                     for="camera-image"
                                     data-tip="Kamera"
                                     aria-label="Kamera"
-                                    class="helavio-tip inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#0B6357] hover:bg-[#EDF5F3] cursor-pointer transition shrink-0"
+                                    class="helavio-tip mb-0.5 inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white text-[#0B6357] hover:bg-[#EDF5F3] cursor-pointer transition shrink-0"
                                 >
-                                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                                    <svg class="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 8.25A2.25 2.25 0 015.25 6h2.086a1.5 1.5 0 001.06-.44l.914-.914A1.5 1.5 0 0110.37 4.2h3.26a1.5 1.5 0 011.06.44l.914.914a1.5 1.5 0 001.06.44h2.086A2.25 2.25 0 0121 8.25v9.5A2.25 2.25 0 0118.75 20H5.25A2.25 2.25 0 013 17.75v-9.5z"/>
                                         <circle cx="12" cy="13" r="3.25"/>
                                     </svg>
@@ -332,9 +332,9 @@
                                     for="images"
                                     data-tip="Galeri"
                                     aria-label="Galeri"
-                                    class="helavio-tip inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-[#0B6357] hover:bg-[#EDF5F3] cursor-pointer transition shrink-0"
+                                    class="helavio-tip mb-0.5 inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white text-[#0B6357] hover:bg-[#EDF5F3] cursor-pointer transition shrink-0"
                                 >
-                                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                                    <svg class="w-[17px] h-[17px] sm:w-[18px] sm:h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
                                         <rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/>
                                         <circle cx="9" cy="10" r="1.5"/>
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M20.5 15.5l-4.5-4.5-6.5 6.5"/>
@@ -354,9 +354,9 @@
                                 id="send-button"
                                 type="submit"
                                 aria-label="Kirim pesan"
-                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0B6357] text-white hover:bg-[#09544A] transition disabled:cursor-wait disabled:opacity-50"
+                                class="mb-0.5 flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-[#0B6357] text-white hover:bg-[#09544A] transition disabled:cursor-wait disabled:opacity-50"
                             >
-                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <svg class="h-[18px] w-[18px] sm:h-5 sm:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6" />
                                 </svg>
                             </button>
@@ -512,9 +512,20 @@
                 });
             });
 
+            const autoResizeInput = () => {
+                input.style.height = 'auto';
+                const maxHeight = 112;
+                const nextHeight = Math.min(Math.max(input.scrollHeight, 36), maxHeight);
+                input.style.height = `${nextHeight}px`;
+                input.style.overflowY = input.scrollHeight > maxHeight ? 'auto' : 'hidden';
+            };
+
+            input.addEventListener('input', autoResizeInput);
+
             document.querySelectorAll('[data-prompt]').forEach((button) => {
                 button.addEventListener('click', () => {
                     input.value = button.dataset.prompt || '';
+                    autoResizeInput();
                     if (button.dataset.autoSubmit === 'true') {
                         form?.requestSubmit();
                     } else {
@@ -525,6 +536,7 @@
 
             newChatBtn?.addEventListener('click', () => {
                 input.value = '';
+                autoResizeInput();
                 selectedImages = [];
                 renderPreview();
                 hideNotice();
@@ -556,6 +568,7 @@
                 messages.classList.add('hidden');
                 emptyState.classList.remove('hidden');
                 input.value = '';
+                autoResizeInput();
                 selectedImages = [];
                 renderPreview();
                 showNotice('Riwayat percakapan dibersihkan. Silakan mulai pertanyaan baru.', 'info');
@@ -706,6 +719,7 @@
                 thinking.classList.remove('hidden');
                 sendButton.disabled = true;
                 input.value = '';
+                autoResizeInput();
                 selectedImages = [];
                 renderPreview();
                 scrollToBottom();
@@ -751,6 +765,7 @@
                         emptyState.classList.remove('hidden');
                     }
                     input.value = content;
+                    autoResizeInput();
                     selectedImages = draftFiles;
                     renderPreview();
                     showNotice(error.message || 'Terjadi kesalahan saat mengirim pesan.', 'error');
@@ -763,6 +778,7 @@
                 }
             });
 
+            autoResizeInput();
             scrollToBottom();
         })();
     </script>
