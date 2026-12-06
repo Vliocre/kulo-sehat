@@ -1,69 +1,62 @@
 <a href="{{ route('ai-assistant.index') }}"
-   class="ai-orb"
+   class="alice-fab"
    data-ai-orb
-   aria-label="Buka AI Assistant">
-
-    <img src="{{ asset('images/ai.png') }}"
-         alt="AI Assistant"
-         class="ai-orb__art">
+   title="Tanya Alice AI"
+   aria-label="Buka Alice AI Assistant">
+    <img src="{{ asset('images/figma/alice-face.svg') }}"
+         alt="Alice AI"
+         class="alice-fab__icon">
 </a>
 
 <style>
-    .ai-orb {
-        --orb-size: 150px;
-
+    .alice-fab {
         position: fixed;
-        right: 25px;
-        bottom: 25px;
-        width: var(--orb-size);
-        height: var(--orb-size);
+        right: 28px;
+        bottom: 28px;
+        width: 56px;
+        height: 56px;
+        border-radius: 9999px;
+        background-color: #0B6357;
+        color: #FFFFFF;
         z-index: 9999;
-
         display: flex;
         align-items: center;
         justify-content: center;
-
-        background: transparent;
-        border: none;
         text-decoration: none;
         cursor: grab;
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;
-
-        transition: transform 0.2s ease;
+        box-shadow: 0 8px 22px rgba(9, 84, 74, 0.30);
+        transition: transform 160ms ease, background-color 160ms ease;
     }
 
-    .ai-orb__art {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        pointer-events: none;
-
-        filter:
-            drop-shadow(0 0 5px rgba(0, 190, 255, 0.8))
-            drop-shadow(0 0 12px rgba(110, 70, 255, 0.6));
+    .alice-fab:hover {
+        background-color: #09544A;
+        transform: translateY(-2px);
     }
 
-    .ai-orb:hover {
-        transform: scale(1.08);
-    }
-
-    .ai-orb:hover .ai-orb__art {
-        filter:
-            drop-shadow(0 0 8px rgba(0, 190, 255, 1))
-            drop-shadow(0 0 18px rgba(110, 70, 255, 0.8));
-    }
-
-    .ai-orb:active {
+    .alice-fab:active {
         cursor: grabbing;
     }
 
+    .alice-fab__icon {
+        width: 28px;
+        height: 28px;
+        object-fit: contain;
+        pointer-events: none;
+    }
+
     @media (max-width: 768px) {
-        .ai-orb {
-            --orb-size: 60px;
-            right: 15px;
-            bottom: 15px;
+        .alice-fab {
+            right: 18px;
+            bottom: 18px;
+            width: 52px;
+            height: 52px;
+        }
+        .alice-fab__icon {
+            width: 26px;
+            height: 26px;
         }
     }
 </style>
@@ -73,8 +66,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const orb = document.querySelector('[data-ai-orb]');
     if (!orb) return;
 
-    const storageKey = 'kulosehat-ai-orb-position';
-
+    const storageKey = 'helavio-alice-fab-pos';
     let dragging = false;
     let moved = false;
     let startX = 0;
@@ -82,112 +74,68 @@ document.addEventListener('DOMContentLoaded', function () {
     let offsetX = 0;
     let offsetY = 0;
 
-    const saved = localStorage.getItem(storageKey);
-
-    if (saved) {
-        const position = JSON.parse(saved);
-
-        orb.style.left = position.x + 'px';
-        orb.style.top = position.y + 'px';
-        orb.style.right = 'auto';
-        orb.style.bottom = 'auto';
-    }
+    try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) {
+            const pos = JSON.parse(saved);
+            const maxX = window.innerWidth - orb.offsetWidth - 8;
+            const maxY = window.innerHeight - orb.offsetHeight - 8;
+            const x = Math.max(8, Math.min(Number(pos.x) || 0, maxX));
+            const y = Math.max(8, Math.min(Number(pos.y) || 0, maxY));
+            orb.style.left = x + 'px';
+            orb.style.top = y + 'px';
+            orb.style.right = 'auto';
+            orb.style.bottom = 'auto';
+        }
+    } catch (_) {}
 
     orb.addEventListener('pointerdown', function (e) {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
-
         dragging = true;
         moved = false;
-
         const rect = orb.getBoundingClientRect();
-
         offsetX = e.clientX - rect.left;
         offsetY = e.clientY - rect.top;
-
         startX = e.clientX;
         startY = e.clientY;
-
         orb.style.transition = 'none';
         orb.setPointerCapture(e.pointerId);
-
         e.preventDefault();
     });
 
     orb.addEventListener('pointermove', function (e) {
         if (!dragging) return;
-
-        if (Math.hypot(
-            e.clientX - startX,
-            e.clientY - startY
-        ) > 3) {
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
             moved = true;
         }
-
-        if (!moved) return;
-
-        let x = e.clientX - offsetX;
-        let y = e.clientY - offsetY;
-
-        x = Math.max(8, Math.min(
-            x,
-            window.innerWidth - orb.offsetWidth - 8
-        ));
-
-        y = Math.max(8, Math.min(
-            y,
-            window.innerHeight - orb.offsetHeight - 8
-        ));
-
+        const maxX = window.innerWidth - orb.offsetWidth - 8;
+        const maxY = window.innerHeight - orb.offsetHeight - 8;
+        const x = Math.max(8, Math.min(e.clientX - offsetX, maxX));
+        const y = Math.max(8, Math.min(e.clientY - offsetY, maxY));
         orb.style.left = x + 'px';
         orb.style.top = y + 'px';
         orb.style.right = 'auto';
         orb.style.bottom = 'auto';
     });
 
-    function stopDragging() {
+    function finishDrag(e) {
         if (!dragging) return;
-
         dragging = false;
-        orb.style.transition = 'transform 0.2s ease';
-
-        if (moved) {
-            const rect = orb.getBoundingClientRect();
-
-            localStorage.setItem(storageKey, JSON.stringify({
-                x: rect.left,
-                y: rect.top
-            }));
+        try { orb.releasePointerCapture(e.pointerId); } catch (_) {}
+        orb.style.transition = 'transform 160ms ease, background-color 160ms ease';
+        const rect = orb.getBoundingClientRect();
+        try {
+            localStorage.setItem(storageKey, JSON.stringify({ x: rect.left, y: rect.top }));
+        } catch (_) {}
+        if (!moved) {
+            window.location.href = orb.getAttribute('href');
         }
     }
 
-    orb.addEventListener('pointerup', stopDragging);
-    orb.addEventListener('pointercancel', stopDragging);
-
+    orb.addEventListener('pointerup', finishDrag);
+    orb.addEventListener('pointercancel', finishDrag);
     orb.addEventListener('click', function (e) {
-        if (moved) {
-            e.preventDefault();
-            e.stopPropagation();
-            moved = false;
-        }
-    });
-
-    window.addEventListener('resize', function () {
-        const rect = orb.getBoundingClientRect();
-
-        const x = Math.max(8, Math.min(
-            rect.left,
-            window.innerWidth - orb.offsetWidth - 8
-        ));
-
-        const y = Math.max(8, Math.min(
-            rect.top,
-            window.innerHeight - orb.offsetHeight - 8
-        ));
-
-        orb.style.left = x + 'px';
-        orb.style.top = y + 'px';
-        orb.style.right = 'auto';
-        orb.style.bottom = 'auto';
+        if (moved) e.preventDefault();
     });
 });
 </script>

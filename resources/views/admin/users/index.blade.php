@@ -1,128 +1,170 @@
 ﻿@extends('layouts.admin')
 
-@section('title', 'Kelola Pengguna')
-@section('header-subtitle', 'Panel Pengguna')
+@section('title', 'Kelola Pengguna & Dokter')
 @section('header-title', 'Kelola Pengguna & Dokter')
+@section('header-subtitle', 'Halo, ' . Auth::user()->name)
 
 @section('content')
-    <div class="flex flex-col gap-6">
-        @if (session('success'))
-            <div class="rounded-2xl border border-emerald-100 bg-emerald-50 px-5 py-4 text-sm text-emerald-800">
-                {{ session('success') }}
-            </div>
-        @endif
+    @if (session('success'))
+        <div role="status" class="rounded-[14px] bg-[#ECFDF3] px-5 py-3.5 text-[13.5px] font-medium text-[#15803D]">
+            {{ session('success') }}
+        </div>
+    @endif
 
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <section class="rounded-[20px] bg-white p-6">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-5">
             <div>
-                <h2 class="text-lg font-semibold text-gray-900">Daftar Pengguna Aktif</h2>
-                <p class="text-sm text-gray-500">Kelola izin, peran, dan persetujuan akun dokter.</p>
-                <p class="mt-2 text-sm text-amber-700">Dokter menunggu persetujuan: {{ $pendingDoctorCount }}</p>
+                <h2 class="text-[17px] font-bold text-[#0F2623]">Daftar Pengguna &amp; Verifikasi Dokter</h2>
+                <p class="mt-0.5 text-[13px] text-[#6E8580]">Kelola peran akun, tinjau dokumen STR/SIP, dan proses persetujuan dokter.</p>
             </div>
-            <div class="rounded-full border border-amber-200 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800">
-                Fokus utama: tinjau dokter yang pending
-            </div>
+            <span class="inline-flex w-fit rounded-full bg-[#FFF7E6] px-3.5 py-1.5 text-[12px] font-semibold text-[#92400E]">
+                {{ $pendingDoctorCount }} Dokter Menunggu Verifikasi
+            </span>
         </div>
 
-        <div class="rounded-3xl bg-white shadow-lg border border-gray-100 overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-sm">
-                    <thead class="bg-gray-50 text-xs uppercase tracking-widest text-gray-500">
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[920px] text-left text-[13.5px]">
+                <thead>
+                    <tr class="bg-[#F4F8F7] text-[11px] font-semibold uppercase tracking-wider text-[#6E8580]">
+                        <th class="px-5 py-3.5 rounded-l-[10px]">Nama &amp; Email</th>
+                        <th class="px-4 py-3.5">Biometrik</th>
+                        <th class="px-4 py-3.5">Peran</th>
+                        <th class="px-4 py-3.5">Verifikasi Dokter</th>
+                        <th class="px-4 py-3.5">Dokumen</th>
+                        <th class="px-4 py-3.5">Bergabung</th>
+                        <th class="px-5 py-3.5 text-right rounded-r-[10px]">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-[#DCE8E5]">
+                    @forelse ($users as $user)
+                        @php
+                            $doctorStatusKey = $user->doctor_verification_status ?? 'not_required';
+                            $doctorStatusLabel = [
+                                'not_required' => 'Tidak perlu',
+                                'pending' => 'Menunggu',
+                                'approved' => 'Disetujui',
+                                'rejected' => 'Ditolak',
+                            ][$doctorStatusKey] ?? ucfirst($doctorStatusKey);
+
+                            $doctorBadgeClass = match ($doctorStatusKey) {
+                                'pending' => 'bg-[#FFF7E6] text-[#92400E]',
+                                'approved' => 'bg-[#ECFDF3] text-[#15803D]',
+                                'rejected' => 'bg-[#FEF2F2] text-[#DC2626]',
+                                default => 'bg-[#F4F8F7] text-[#6E8580]',
+                            };
+
+                            $roleBadgeClass = match ($user->role) {
+                                'admin' => 'bg-[#FEF2F2] text-[#DC2626]',
+                                'dokter' => 'bg-[#EDF5F3] text-[#0B6357]',
+                                default => 'bg-[#F4F8F7] text-[#425C57]',
+                            };
+                        @endphp
                         <tr>
-                            <th class="px-5 py-3 text-left">Nama</th>
-                            <th class="px-5 py-3 text-left">Email</th>
-                            <th class="px-5 py-3 text-left">Umur</th>
-                            <th class="px-5 py-3 text-left">Tinggi</th>
-                            <th class="px-5 py-3 text-left">Berat</th>
-                            <th class="px-5 py-3 text-left">Peran</th>
-                            <th class="px-5 py-3 text-left">Verifikasi Dokter</th>
-                            <th class="px-5 py-3 text-left">Dokumen</th>
-                            <th class="px-5 py-3 text-left">Bergabung</th>
-                            <th class="px-5 py-3 text-center">Aksi</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        @forelse ($users as $user)
-                            <tr>
-                                <td class="px-5 py-4 text-gray-900">{{ $user->name }}</td>
-                                <td class="px-5 py-4 text-gray-600">{{ $user->email }}</td>
-                                <td class="px-5 py-4 text-gray-600">{{ $user->age ?? '-' }}</td>
-                                <td class="px-5 py-4 text-gray-600">{{ $user->height ? rtrim(rtrim(number_format($user->height, 2, '.', ''), '0'), '.') . ' cm' : '-' }}</td>
-                                <td class="px-5 py-4 text-gray-600">{{ $user->weight ? rtrim(rtrim(number_format($user->weight, 2, '.', ''), '0'), '.') . ' kg' : '-' }}</td>
-                                <td class="px-5 py-4">
-                                    <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold
-                                        @class([
-                                            'bg-red-100 text-red-700' => $user->role === 'admin',
-                                            'bg-emerald-100 text-emerald-700' => $user->role === 'dokter',
-                                            'bg-gray-100 text-gray-600' => !in_array($user->role, ['admin','dokter']),
-                                        ])
-                                    ">{{ ucfirst($user->role) }}</span>
-                                </td>
-                                <td class="px-5 py-4">
-                                    @php
-                                        $doctorStatus = [
-                                            'not_required' => 'Tidak perlu',
-                                            'pending' => 'Menunggu',
-                                            'approved' => 'Disetujui',
-                                            'rejected' => 'Ditolak',
-                                        ][$user->doctor_verification_status ?? 'not_required'];
-                                    @endphp
-                                    <span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold
-                                        @class([
-                                            'bg-gray-100 text-gray-600' => ($user->doctor_verification_status ?? 'not_required') === 'not_required',
-                                            'bg-amber-100 text-amber-700' => $user->doctor_verification_status === 'pending',
-                                            'bg-emerald-100 text-emerald-700' => $user->doctor_verification_status === 'approved',
-                                            'bg-red-100 text-red-700' => $user->doctor_verification_status === 'rejected',
-                                        ])
-                                    ">{{ $doctorStatus }}</span>
-                                </td>
-                                <td class="px-5 py-4 text-gray-600">
-                                    @if ($user->role === 'dokter')
-                                        <div class="flex flex-col gap-2">
-                                            <span class="text-xs text-gray-500">IDI: {{ $user->doctor_idi_number ?: '-' }}</span>
+                            <td class="px-5 py-4">
+                                <p class="font-bold text-[#0F2623]">{{ $user->name }}</p>
+                                <p class="text-[12px] text-[#6E8580]">{{ $user->email }}</p>
+                            </td>
+                            <td class="px-4 py-4 text-[12.5px] text-[#425C57]">
+                                <span>{{ $user->age ? $user->age . ' th' : '-' }}</span>
+                                &middot;
+                                <span>{{ $user->height ? rtrim(rtrim(number_format($user->height, 2, '.', ''), '0'), '.') . ' cm' : '-' }}</span>
+                                &middot;
+                                <span>{{ $user->weight ? rtrim(rtrim(number_format($user->weight, 2, '.', ''), '0'), '.') . ' kg' : '-' }}</span>
+                            </td>
+                            <td class="px-4 py-4">
+                                <span class="inline-flex rounded-full px-3 py-1 text-[12px] font-semibold {{ $roleBadgeClass }}">
+                                    {{ ucfirst($user->role) }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-4">
+                                <span class="inline-flex rounded-full px-3 py-1 text-[12px] font-semibold {{ $doctorBadgeClass }}">
+                                    {{ $doctorStatusLabel }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-4 text-[12.5px] text-[#425C57]">
+                                @if ($user->role === 'dokter')
+                                    <div class="flex flex-col gap-1">
+                                        <span class="text-[#6E8580]">IDI: {{ $user->doctor_idi_number ?: '-' }}</span>
+                                        <div class="flex flex-wrap gap-2.5">
                                             @if ($user->doctor_str_file)
-                                                <a href="{{ asset('storage/' . $user->doctor_str_file) }}" target="_blank" class="text-emerald-600 hover:text-emerald-800">Lihat STR</a>
+                                                <a href="{{ asset('storage/' . $user->doctor_str_file) }}"
+                                                   target="_blank"
+                                                   class="font-semibold text-[#0B6357] hover:underline">
+                                                    Lihat STR
+                                                </a>
                                             @endif
                                             @if ($user->doctor_sip_file)
-                                                <a href="{{ asset('storage/' . $user->doctor_sip_file) }}" target="_blank" class="text-emerald-600 hover:text-emerald-800">Lihat SIP</a>
+                                                <a href="{{ asset('storage/' . $user->doctor_sip_file) }}"
+                                                   target="_blank"
+                                                   class="font-semibold text-[#0B6357] hover:underline">
+                                                    Lihat SIP
+                                                </a>
                                             @endif
                                         </div>
-                                    @else
-                                        -
-                                    @endif
-                                </td>
-                                <td class="px-5 py-4 text-gray-500">{{ $user->created_at->format('d M Y') }}</td>
-                                <td class="px-5 py-4 text-center">
-                                    <div class="flex flex-col items-center gap-2">
-                                        <a href="{{ route('admin.users.edit', $user->id) }}" class="text-emerald-600 hover:text-emerald-800 font-semibold">Edit</a>
-                                        @if($user->id !== auth()->id())
-                                            <form action="{{ route('admin.users.destroy', $user) }}" method="POST" onsubmit="return confirm('Hapus akun ini?');">@csrf @method('DELETE')<button class="text-xs font-semibold text-red-600 hover:text-red-800">Hapus</button></form>
-                                        @endif
-                                        @if ($user->role === 'dokter' && $user->doctor_verification_status !== 'approved')
-                                            <form action="{{ route('admin.users.approve-doctor', $user->id) }}" method="POST">
-                                                @csrf
-                                                <button type="submit" class="text-xs font-semibold text-emerald-700 hover:text-emerald-900">Setujui</button>
-                                            </form>
-                                        @endif
-                                        @if ($user->role === 'dokter' && $user->doctor_verification_status !== 'rejected')
-                                            <form action="{{ route('admin.users.reject-doctor', $user->id) }}" method="POST">
-                                                @csrf
-                                                <button type="submit" class="text-xs font-semibold text-red-600 hover:text-red-800">Tolak</button>
-                                            </form>
-                                        @endif
                                     </div>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="10" class="px-5 py-6 text-center text-gray-500">Tidak ada data pengguna ditemukan.</td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-            <div class="px-5 py-4 border-t border-gray-100">
+                                @else
+                                    <span class="text-[#6E8580]">-</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-4 text-[#425C57]">
+                                {{ $user->created_at->translatedFormat('d M Y') }}
+                            </td>
+                            <td class="px-5 py-4 text-right">
+                                <div class="inline-flex flex-wrap items-center justify-end gap-2.5">
+                                    @if ($user->role === 'dokter' && $user->doctor_verification_status !== 'approved')
+                                        <form action="{{ route('admin.users.approve-doctor', $user->id) }}" method="POST">
+                                            @csrf
+                                            <button type="submit"
+                                                    class="rounded-[10px] bg-[#0B6357] px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-[#09544A] transition">
+                                                Setujui
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    @if ($user->role === 'dokter' && $user->doctor_verification_status !== 'rejected')
+                                        <form action="{{ route('admin.users.reject-doctor', $user->id) }}" method="POST">
+                                            @csrf
+                                            <button type="submit"
+                                                    class="rounded-[10px] bg-[#FEF2F2] px-3 py-1.5 text-[12px] font-semibold text-[#DC2626] hover:bg-[#FEE2E2] transition">
+                                                Tolak
+                                            </button>
+                                        </form>
+                                    @endif
+
+                                    <a href="{{ route('admin.users.edit', $user->id) }}"
+                                       class="text-[12.5px] font-semibold text-[#0B6357] hover:text-[#09544A] transition">
+                                        Edit
+                                    </a>
+
+                                    @if ($user->id !== auth()->id())
+                                        <form action="{{ route('admin.users.destroy', $user) }}"
+                                              method="POST"
+                                              onsubmit="return confirm('Hapus akun ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-[12.5px] font-semibold text-[#DC2626] hover:text-[#B91C1C] transition">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-5 py-10 text-center text-[#6E8580]">
+                                Tidak ada data pengguna ditemukan.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if ($users->hasPages())
+            <div class="mt-5 pt-4 border-t border-[#DCE8E5]">
                 {{ $users->links() }}
             </div>
-        </div>
-    </div>
+        @endif
+    </section>
 @endsection

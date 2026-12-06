@@ -154,6 +154,49 @@ class PremiumPaymentTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_inline_checkout_and_status_refresh_stay_on_premium_register_page(): void
+    {
+        $user = User::factory()->create(['role' => 'pengguna']);
+        $checkoutUrl = 'https://app.sandbox.midtrans.com/snap/v4/redirection/inline-token-123';
+
+        Http::fake([
+            'https://app.sandbox.midtrans.com/snap/v1/transactions' => Http::response([
+                'token' => 'inline-token-123',
+                'redirect_url' => $checkoutUrl,
+            ], 201),
+            'https://api.sandbox.midtrans.com/v2/*/status' => Http::response([
+                'status_code' => '404',
+            ], 404),
+        ]);
+
+        $this->actingAs($user)->get(route('premium.register'))
+            ->assertOk()
+            ->assertSee('inline-refresh-btn')
+            ->assertDontSee('submitRefresh');
+
+        $response = $this->actingAs($user)->postJson(route('premium.activate'), [
+            'plan' => 'quarterly',
+            'payment_method' => 'bca_va',
+        ])->assertOk()->assertJsonPath('snap_token', 'inline-token-123');
+
+        $payment = PremiumPayment::query()->where('user_id', $user->id)->sole();
+        $response->assertJsonPath('refresh_url', route('premium.payments.refresh', $payment));
+
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), '/snap/v1/transactions')
+            && $request['callbacks']['finish'] === route('premium.register', ['cek' => $payment->order_id])
+            && $request['enabled_payments'] === ['bca_va']);
+
+        $this->actingAs($user)->postJson(route('premium.payments.refresh', $payment))
+            ->assertOk()
+            ->assertJson([
+                'status' => PremiumPayment::PENDING,
+                'is_premium' => false,
+            ]);
+
+        $this->actingAs($user)->get(route('premium.payments.show', ['payment' => $payment, 'kembali' => 1]))
+            ->assertRedirect(route('premium.register', ['cek' => $payment->order_id]));
+    }
+
     private function order(User $user): PremiumPayment
     {
         $response = $this->actingAs($user)->post(route('premium.activate'), ['plan' => 'monthly', 'amount' => 1]);

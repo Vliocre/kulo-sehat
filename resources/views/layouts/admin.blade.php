@@ -4,93 +4,83 @@
         [
             'label' => 'Dasbor Utama',
             'route' => 'admin.dashboard',
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M3 7h18M3 12h18M5 17h14" />',
             'pattern' => 'admin.dashboard',
         ],
         [
             'label' => 'Kelola Pengguna/Dokter',
             'route' => 'admin.users.index',
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M16 14a4 4 0 10-8 0m8 0v1a4 4 0 01-4 4H6m10-5v1a4 4 0 004 4h2" />',
             'pattern' => 'admin.users.*',
         ],
         [
             'label' => 'Kelola Artikel',
             'route' => 'admin.articles.index',
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h10" />',
             'pattern' => 'admin.articles.*',
         ],
         [
             'label' => 'Konten Topik',
             'route' => 'admin.topic-guides.index',
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M5 7h14M5 12h10M5 17h8" />',
             'pattern' => 'admin.topic-guides.*',
         ],
         [
             'label' => 'Keluhan User',
             'route' => 'admin.keluhan',
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2 2m6-2a8 8 0 11-16 0 8 8 0 0116 0z" />',
             'pattern' => 'admin.keluhan*',
         ],
         [
             'label' => 'Layanan Premium',
             'route' => 'admin.premium.index',
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="m12 3 2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5L12 3z" />',
             'pattern' => 'admin.premium.*',
         ],
         [
             'label' => 'Pengajuan Penarikan',
             'route' => 'admin.withdrawals.index',
-            'icon' => '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14" />',
             'pattern' => 'admin.withdrawals.*',
         ],
     ];
 @endphp
 <!DOCTYPE html>
-<html lang="en" class="aos-js">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $documentTitle }} • Helavio</title>
+    <title>{{ $documentTitle }} · Helavio Admin</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 </head>
-<body class="font-sans bg-gradient-to-br from-emerald-50 via-white to-lime-100 text-gray-900">
+<body class="font-sans antialiased bg-[#F4F8F7] text-[#0F2623]">
     <div class="min-h-screen flex">
-        <aside class="w-72 flex-shrink-0 bg-white/85 backdrop-blur border-r border-emerald-100 shadow-lg flex flex-col">
-            <div class="px-8 py-10">
-                <span class="text-2xl font-bold text-emerald-600">Hela</span><span class="text-2xl font-bold text-gray-900">Vio</span>
-                <p class="text-sm text-gray-500 mt-1">Healthcare Admin Panel</p>
+        {{-- Clean 256px White Left Sidebar (Exact Figma 2156:627 / 2156:628) --}}
+        <aside class="w-64 shrink-0 bg-white border-r border-[#DCE8E5] hidden md:flex flex-col">
+            <div class="px-6 py-6 border-b border-[#DCE8E5]">
+                <a href="{{ route('admin.dashboard') }}" class="font-brand text-[22px] leading-none text-[#0B6357] tracking-tight block">
+                    Helavio
+                </a>
+                <p class="text-[12px] font-medium text-[#6E8580] mt-1">Admin Panel</p>
             </div>
-            <nav class="flex-1 px-6 space-y-2">
+
+            <nav class="flex-1 px-4 py-5 space-y-1">
                 @foreach ($navLinks as $link)
-                    @php
-                        $isActive = request()->routeIs($link['pattern']);
-                    @endphp
+                    @php $isActive = request()->routeIs($link['pattern']); @endphp
                     <a href="{{ route($link['route']) }}"
-                       class="flex items-center gap-3 px-4 py-3 rounded-2xl transition {{ $isActive ? 'bg-emerald-100 text-emerald-700 font-semibold' : 'text-gray-600 hover:bg-gray-100' }}">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">{!! $link['icon'] !!}</svg>
+                       class="flex items-center px-3.5 py-2.5 rounded-xl text-[13.5px] transition {{ $isActive ? 'bg-[#EDF5F3] text-[#0B6357] font-semibold' : 'text-[#425C57] font-medium hover:bg-[#F4F8F7] hover:text-[#0F2623]' }}">
                         {{ $link['label'] }}
                     </a>
                 @endforeach
             </nav>
-            <div class="px-6 pb-6 mt-auto">
-                <div class="rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-5 text-sm text-gray-600">
-                    <p class="font-semibold text-gray-800">Tips</p>
-                    <p>Periksa laporan konten mingguan untuk menjaga kualitas artikel.</p>
-                </div>
+
+            <div class="px-4 pb-5">
+                <a href="{{ route('home') }}"
+                   class="block text-center rounded-xl bg-[#F4F8F7] px-3 py-2 text-xs font-semibold text-[#425C57] hover:text-[#0B6357] transition">
+                    Lihat Halaman Publik
+                </a>
             </div>
         </aside>
-        <div class="flex-1 flex flex-col">
-            <header class="bg-white/80 backdrop-blur border-b border-emerald-100 px-6 lg:px-10 py-4 flex items-center justify-between">
-                <div>
-                    <p class="text-sm text-gray-500">
-                        @hasSection('header-subtitle')
-                            @yield('header-subtitle')
-                        @else
-                            Halo, Admin
-                        @endif
-                    </p>
-                    <h1 class="text-2xl font-bold text-gray-900">
+
+        <div class="flex-1 flex flex-col min-w-0">
+            {{-- 68px White Header --}}
+            <header class="h-[68px] bg-white border-b border-[#DCE8E5] px-6 lg:px-8 flex items-center justify-between gap-4">
+                <div class="min-w-0">
+                    <h1 class="text-[18px] font-bold text-[#0F2623] truncate">
                         @hasSection('header-title')
                             @yield('header-title')
                         @else
@@ -98,18 +88,27 @@
                         @endif
                     </h1>
                 </div>
-                <div class="flex items-center gap-3">
+
+                <div class="flex items-center gap-3 shrink-0">
                     @yield('header-actions')
+                    <span class="hidden sm:inline text-[13px] font-medium text-[#6E8580]">
+                        @hasSection('header-subtitle')
+                            @yield('header-subtitle')
+                        @else
+                            Halo, Admin
+                        @endif
+                    </span>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" class="inline-flex items-center gap-2 rounded-full border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 hover:text-red-500 hover:border-red-300 transition">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12H3m12 0l-4-4m4 4l-4 4"/></svg>
-                            Log Out
+                        <button type="submit"
+                                class="inline-flex items-center rounded-[10px] border border-[#DCE8E5] bg-[#F4F8F7] px-3.5 py-1.5 text-[13px] font-semibold text-[#425C57] hover:border-[#DC2626] hover:text-[#DC2626] transition">
+                            Keluar
                         </button>
                     </form>
                 </div>
             </header>
-            <main class="flex-1 px-6 lg:px-10 py-8 space-y-8 page-enter">
+
+            <main class="flex-1 px-6 lg:px-8 py-7 space-y-6">
                 @yield('content')
             </main>
         </div>

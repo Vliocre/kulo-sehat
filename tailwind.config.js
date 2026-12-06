@@ -12,7 +12,28 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Figtree', ...defaultTheme.fontFamily.sans],
+                sans: ['Inter', ...defaultTheme.fontFamily.sans],
+                brand: ['"Tilt Warp"', 'Inter', ...defaultTheme.fontFamily.sans],
+            },
+            colors: {
+                helavio: {
+                    canvas: '#F4F8F7',
+                    surface: '#FFFFFF',
+                    tint: '#EDF5F3',
+                    teal: '#0B6357',
+                    tealDark: '#09544A',
+                    ink: '#0F2623',
+                    body: '#425C57',
+                    muted: '#6E8580',
+                    line: '#DCE8E5',
+                    amber: '#D97706',
+                    amberSoft: '#FFF7E6',
+                    amberInk: '#92400E',
+                    danger: '#DC2626',
+                    dangerSoft: '#FEF2F2',
+                    green: '#15803D',
+                    greenSoft: '#ECFDF3',
+                },
             },
         },
     },

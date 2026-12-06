@@ -3,128 +3,286 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Panduan Topik - Helavio</title>
+    <title>Panduan Topik Penyakit - Helavio</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <style>[x-cloak]{display:none!important;}</style>
+    <style>
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
-<body class="font-sans antialiased min-h-screen bg-gradient-to-br from-white via-emerald-50 to-lime-50">
-    <div class="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_15%_20%,rgba(16,185,129,0.08),transparent_35%),radial-gradient(circle_at_85%_10%,rgba(52,211,153,0.08),transparent_30%),radial-gradient(circle_at_50%_80%,rgba(16,185,129,0.06),transparent_32%)]"></div>
+<body class="bg-[#F4F8F7] text-[#0F2623] font-sans antialiased min-h-screen flex flex-col">
 
     <x-public-navbar />
 
-    <main class="pt-24 pb-16">
-        <section class="max-w-6xl mx-auto px-6 lg:px-8">
-            <div class="rounded-[32px] bg-white shadow-[0_26px_70px_rgba(15,23,42,0.12)] ring-1 ring-emerald-50 p-8 lg:p-10 relative overflow-hidden">
-                <div class="absolute -left-10 -top-16 h-32 w-32 rounded-full bg-emerald-200/30 blur-3xl"></div>
-                <div class="absolute -right-6 -bottom-12 h-28 w-28 rounded-full bg-emerald-100/50 blur-2xl"></div>
-                <div class="relative space-y-3">
-                    <p class="text-xs uppercase tracking-[0.25em] text-emerald-700 font-semibold">Panduan Topik</p>
-                    <h1 class="text-3xl lg:text-4xl font-bold text-slate-900 leading-tight">Semua Topik Penyakit</h1>
-                    <p class="text-slate-600 max-w-3xl">Pilih topik dari kategori mana pun. Setiap kartu membawa Anda ke panduan gejala, langkah perawatan singkat, dan pencegahan.</p>
-                    <div class="flex flex-wrap gap-3 text-xs uppercase tracking-wide text-slate-500">
+    @php
+        $flatTopics = [];
+        foreach ($categories as $catSlug => $catName) {
+            foreach (($topicsByCategory[$catSlug] ?? []) as $topicSlug => $topicData) {
+                $title = $topicData['title'] ?? \Illuminate\Support\Str::headline(str_replace('-', ' ', $topicSlug));
+                $summary = $topicData['summary'] ?? 'Pelajari gejala umum, langkah awal di rumah, serta tanda bahaya yang perlu diwaspadai.';
+                $flatTopics[] = [
+                    'key' => $catSlug . ':' . $topicSlug,
+                    'category_slug' => $catSlug,
+                    'category_name' => $catName,
+                    'topic_slug' => $topicSlug,
+                    'title' => $title,
+                    'summary' => $summary,
+                    'url' => route('topics.show', ['category' => $catSlug, 'topic' => $topicSlug]),
+                    'ai_url' => route('ai-assistant.index', ['prompt' => 'Jelaskan gejala awal dan penanganan untuk ' . $title . ' (' . $catName . ').']),
+                    'articles_url' => route('articles.public.index', ['search' => $title]),
+                ];
+            }
+        }
+        $defaultCategory = array_key_exists('dewasa', $categories) ? 'dewasa' : 'all';
+    @endphp
+
+    <main
+        data-aos-disabled
+        class="flex-1 py-8 pb-16"
+        x-data="{
+            topics: @js($flatTopics),
+            search: '',
+            activeCategory: @js($defaultCategory),
+            selectedKey: null,
+            init() {
+                const hash = (window.location.hash || '').replace('#category-', '').trim().toLowerCase();
+                if (hash && ['bayi', 'remaja', 'dewasa', 'lansia'].includes(hash)) {
+                    this.activeCategory = hash;
+                }
+                const first = this.filteredTopics[0];
+                this.selectedKey = first ? first.key : (this.topics[0]?.key || null);
+            },
+            setCategory(slug) {
+                this.activeCategory = slug;
+                const list = this.filteredTopics;
+                if (list.length && !list.some(t => t.key === this.selectedKey)) {
+                    this.selectedKey = list[0].key;
+                }
+            },
+            get filteredTopics() {
+                const q = this.search.trim().toLowerCase();
+                return this.topics.filter(t => {
+                    const catMatch = this.activeCategory === 'all' || t.category_slug === this.activeCategory;
+                    if (!catMatch) return false;
+                    if (!q) return true;
+                    return t.title.toLowerCase().includes(q)
+                        || t.summary.toLowerCase().includes(q)
+                        || t.category_name.toLowerCase().includes(q);
+                });
+            },
+            get selectedTopic() {
+                return this.topics.find(t => t.key === this.selectedKey) || this.filteredTopics[0] || this.topics[0] || null;
+            }
+        }"
+    >
+        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-0">
+
+            {{-- Anchor targets for dashboard category jumps --}}
+            @foreach ($categories as $slug => $name)
+                <span id="category-{{ $slug }}" class="sr-only"></span>
+            @endforeach
+
+            {{-- Header --}}
+            <section>
+                <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight text-[#0F2623]">
+                    Panduan Topik Penyakit
+                </h1>
+                <p class="mt-1.5 text-sm text-[#6E8580]">
+                    Kenali gejala umum, langkah awal di rumah, dan tanda bahaya berdasarkan kelompok usia
+                </p>
+
+                {{-- Search + Age Tabs --}}
+                <div class="mt-5 flex flex-col sm:flex-row sm:items-center gap-3">
+                    <div class="relative w-full sm:w-[340px]">
+                        <input
+                            type="text"
+                            x-model="search"
+                            placeholder="Cari nama penyakit atau gejala..."
+                            aria-label="Cari nama penyakit atau gejala"
+                            class="w-full rounded-[12px] border border-[#DCE8E5] bg-white px-4 py-2.5 text-sm text-[#0F2623] placeholder-[#6E8580] focus:border-[#0B6357] focus:ring-1 focus:ring-[#0B6357] focus:outline-none transition"
+                        >
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            @click="setCategory('all')"
+                            :class="activeCategory === 'all' ? 'bg-[#0B6357] text-white' : 'bg-white text-[#425C57] hover:text-[#0B6357]'"
+                            class="rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold transition"
+                        >
+                            Semua
+                        </button>
                         @foreach ($categories as $slug => $name)
-                            <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold ring-1 ring-emerald-100">{{ $name }}</span>
+                            <button
+                                type="button"
+                                @click="setCategory('{{ $slug }}')"
+                                :class="activeCategory === '{{ $slug }}' ? 'bg-[#0B6357] text-white' : 'bg-white text-[#425C57] hover:text-[#0B6357]'"
+                                class="rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold transition"
+                            >
+                                {{ $name }}
+                            </button>
                         @endforeach
                     </div>
                 </div>
-            </div>
-        </section>
+            </section>
 
-        <section class="max-w-6xl mx-auto px-6 lg:px-8 mt-10 lg:mt-14 space-y-10">
-            @foreach ($categories as $slug => $name)
-                @php
-                    $items = $topicsByCategory[$slug] ?? [];
-                @endphp
-                <div id="category-{{ $slug }}" class="space-y-4">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">{{ $name }}</p>
-                            <h2 class="text-2xl font-bold text-slate-900">Topik {{ $name }}</h2>
-                        </div>
-                        <a href="{{ route('categories.show', $slug) }}" class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700">
-                            Lihat kategori
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-                        </a>
+            {{-- Master-Detail Split Layout (matching Figma 2156-619) --}}
+            <section class="mt-6 grid lg:grid-cols-[1.08fr_0.92fr] gap-6 items-start">
+
+                {{-- Left Column: 2-Column Topic Cards --}}
+                <div>
+                    <div class="grid sm:grid-cols-2 gap-4" x-show="filteredTopics.length > 0">
+                        <template x-for="topic in filteredTopics" :key="topic.key">
+                            <div
+                                @click="selectedKey = topic.key"
+                                :class="selectedTopic && selectedTopic.key === topic.key ? 'bg-[#EDF5F3]' : 'bg-white hover:bg-[#FAFDFC]'"
+                                class="rounded-[20px] p-5 flex flex-col justify-between gap-4 cursor-pointer transition min-h-[178px]"
+                            >
+                                <div>
+                                    <p class="text-xs font-medium text-[#6E8580]" x-text="topic.category_name + ' · Panduan'"></p>
+                                    <h2
+                                        class="mt-1.5 text-base font-bold leading-snug"
+                                        :class="selectedTopic && selectedTopic.key === topic.key ? 'text-[#0B6357]' : 'text-[#0F2623]'"
+                                        x-text="topic.title"
+                                    ></h2>
+                                    <p class="mt-2 text-xs leading-relaxed text-[#425C57] line-clamp-3" x-text="topic.summary"></p>
+                                </div>
+
+                                <div class="flex items-center justify-between gap-2 pt-1">
+                                    <span
+                                        x-show="selectedTopic && selectedTopic.key === topic.key"
+                                        class="text-xs font-semibold text-[#0B6357]"
+                                    >
+                                        Sedang dibuka
+                                    </span>
+                                    <a
+                                        :href="topic.url"
+                                        @click.stop
+                                        class="inline-flex items-center gap-1 text-xs font-semibold text-[#0B6357] hover:text-[#09544A] transition"
+                                    >
+                                        <span x-text="selectedTopic && selectedTopic.key === topic.key ? 'Buka penuh' : 'Lihat panduan'"></span>
+                                        <span aria-hidden="true">&rarr;</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </template>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        @forelse ($items as $topicSlug => $topic)
-                            <a href="{{ route('topics.show', ['category' => $slug, 'topic' => $topicSlug]) }}"
-                               class="group relative h-full rounded-3xl bg-gradient-to-br from-emerald-50 via-white to-emerald-100 border border-white/70 shadow-[0_18px_40px_rgba(0,0,0,0.08)] p-6 flex flex-col gap-4 transition hover:-translate-y-1 hover:shadow-[0_30px_70px_rgba(16,185,129,0.18)] overflow-hidden">
-                                <div class="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-white/40 blur-2xl"></div>
-                                <div class="relative inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 text-gray-800 text-[11px] font-semibold tracking-wide shadow-sm ring-1 ring-white">
-                                    {{ $name }}
-                                </div>
-                                <div class="relative">
-                                    <h3 class="text-xl font-bold text-gray-900 leading-tight mb-2">Topik {{ $topic['title'] ?? Str::headline($topicSlug) }}</h3>
-                                    @if (!empty($topic['summary']))
-                                        <p class="text-sm text-gray-700 mb-4">{{ Str::limit($topic['summary'], 140) }}</p>
-                                    @endif
-                                </div>
-                                <div class="relative mt-auto flex items-center gap-2 text-emerald-700 font-semibold text-sm">
-                                    Lihat artikel
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-                                </div>
-                            </a>
-                        @empty
-                            <div class="col-span-3 text-sm text-slate-500">Belum ada topik untuk kategori ini.</div>
-                        @endforelse
+
+                    <div x-show="filteredTopics.length === 0" x-cloak class="rounded-[20px] bg-white px-6 py-14 text-center">
+                        <p class="text-base font-bold text-[#0F2623]">Topik tidak ditemukan</p>
+                        <p class="mt-1.5 text-sm text-[#6E8580]">
+                            Coba ubah kata kunci pencarian atau pilih kelompok usia lain.
+                        </p>
+                        <button
+                            type="button"
+                            @click="search = ''; setCategory('all')"
+                            class="mt-4 inline-flex items-center justify-center rounded-[10px] bg-[#0B6357] px-4 py-2 text-xs font-semibold text-white hover:bg-[#09544A] transition"
+                        >
+                            Reset Pencarian
+                        </button>
                     </div>
                 </div>
-            @endforeach
-        </section>
+
+                {{-- Right Column: Sticky Detail Preview Card --}}
+                <aside class="lg:sticky lg:top-[96px]">
+                    <div x-show="selectedTopic" class="rounded-[24px] bg-white p-6 sm:p-7">
+                        <span
+                            class="inline-flex items-center rounded-full bg-[#EDF5F3] px-3.5 py-1 text-xs font-semibold text-[#0B6357]"
+                            x-text="selectedTopic ? (selectedTopic.category_name + ' · Panduan Topik') : ''"
+                        ></span>
+
+                        <h2
+                            class="mt-3.5 text-2xl font-bold leading-snug text-[#0F2623]"
+                            x-text="selectedTopic?.title"
+                        ></h2>
+
+                        <p
+                            class="mt-2.5 text-sm leading-relaxed text-[#425C57]"
+                            x-text="selectedTopic?.summary"
+                        ></p>
+
+                        <div class="my-5 border-t border-[#DCE8E5]"></div>
+
+                        <div>
+                            <h3 class="text-sm font-bold text-[#0F2623]">Gejala Umum</h3>
+                            <ul class="mt-2.5 space-y-1.5 text-sm text-[#425C57] list-disc list-inside">
+                                <li>Kenali perubahan suhu, nyeri, atau keluhan khas sesuai panduan lengkap topik ini.</li>
+                                <li>Catat durasi keluhan, pola munculnya gejala, dan riwayat pemicu harian.</li>
+                                <li>Perhatikan gejala penyerta seperti lemas berat, mual, atau gangguan tidur.</li>
+                            </ul>
+                        </div>
+
+                        <div class="mt-5">
+                            <h3 class="text-sm font-bold text-[#0F2623]">Perawatan Awal di Rumah</h3>
+                            <ul class="mt-2.5 space-y-1.5 text-sm text-[#425C57] list-disc list-inside">
+                                <li>Pastikan cairan tubuh terpenuhi dan beri waktu istirahat yang cukup.</li>
+                                <li>Hindari konsumsi obat keras tanpa anjuran tenaga medis.</li>
+                                <li>Buka halaman panduan lengkap untuk checklist langkah perawatan spesifik.</li>
+                            </ul>
+                        </div>
+
+                        {{-- Quiet #FEF2F2 Tanda Bahaya IGD --}}
+                        <div class="mt-6 rounded-[16px] bg-[#FEF2F2] p-4 sm:p-5">
+                            <p class="text-sm font-bold text-[#DC2626]">Tanda Bahaya IGD</p>
+                            <p class="mt-1.5 text-xs sm:text-sm leading-relaxed text-[#425C57]">
+                                Segera ke IGD jika gejala memburuk cepat, disertai sesak napas, nyeri dada hebat, kejang, demam tinggi menetap, atau penurunan kesadaran.
+                            </p>
+                        </div>
+
+                        {{-- Action Buttons --}}
+                        <div class="mt-6 flex flex-wrap items-center gap-2.5">
+                            <a
+                                :href="selectedTopic?.url"
+                                class="inline-flex items-center justify-center rounded-[10px] bg-[#0B6357] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#09544A] transition"
+                            >
+                                Buka Panduan Lengkap
+                            </a>
+                            <a
+                                :href="selectedTopic?.ai_url"
+                                class="inline-flex items-center justify-center rounded-[10px] bg-[#EDF5F3] px-4 py-2.5 text-sm font-semibold text-[#0B6357] hover:bg-[#DCECE8] transition"
+                            >
+                                Tanya Alice AI
+                            </a>
+                            <a
+                                href="{{ route('doctors.index') }}"
+                                class="inline-flex items-center justify-center rounded-[10px] bg-[#F4F8F7] px-4 py-2.5 text-sm font-semibold text-[#0F2623] hover:bg-[#EDF5F3] transition"
+                            >
+                                Pilih Dokter
+                            </a>
+                        </div>
+
+                        <p class="mt-5 text-[11px] leading-relaxed text-[#6E8580]">
+                            Informasi ini bersifat edukatif dan tidak menggantikan pemeriksaan dokter secara langsung.
+                        </p>
+                    </div>
+                </aside>
+
+            </section>
+
+            {{-- Category Quick Links --}}
+            <section class="mt-10 rounded-[20px] bg-white p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-bold text-[#0F2623]">Jelajahi Berdasarkan Halaman Kategori</h2>
+                        <p class="mt-0.5 text-xs text-[#6E8580]">Buka kurasi lengkap untuk setiap kelompok usia.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($categories as $slug => $name)
+                            <a href="{{ route('categories.show', $slug) }}"
+                               class="inline-flex items-center gap-1 rounded-full bg-[#EDF5F3] px-4 py-2 text-xs font-semibold text-[#0B6357] hover:bg-[#DCECE8] transition">
+                                Kategori {{ $name }}
+                                <span aria-hidden="true">&rarr;</span>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+
+        </div>
     </main>
 
-    <footer class="relative mt-16 bg-slate-900 text-slate-100">
-        <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(16,185,129,0.08),transparent_35%),radial-gradient(circle_at_80%_10%,rgba(74,222,128,0.08),transparent_35%)]"></div>
-        <div class="relative max-w-6xl mx-auto px-6 lg:px-8 pt-14 pb-10 grid grid-cols-1 md:grid-cols-4 gap-10">
-            <div class="space-y-3">
-                <div class="text-2xl font-bold text-white">Kulo<span class="text-emerald-300">Sehat.</span></div>
-                <p class="text-sm text-slate-200">Informasi kesehatan ringkas dan terpercaya untuk setiap tahap usia.</p>
-                <div class="flex flex-wrap gap-2">
-                    <span class="px-3 py-1 rounded-full bg-white/10 text-emerald-100 text-xs font-semibold">Bayi</span>
-                    <span class="px-3 py-1 rounded-full bg-white/10 text-emerald-100 text-xs font-semibold">Remaja</span>
-                    <span class="px-3 py-1 rounded-full bg-white/10 text-emerald-100 text-xs font-semibold">Dewasa</span>
-                    <span class="px-3 py-1 rounded-full bg-white/10 text-emerald-100 text-xs font-semibold">Lansia</span>
-                </div>
-            </div>
+    <x-site-footer />
 
-            <div>
-                <h4 class="text-sm font-bold text-white mb-3 uppercase tracking-wide">Bantuan</h4>
-                <ul class="space-y-2 text-sm text-slate-200">
-                    <li><a href="#" class="hover:text-emerald-200">Pusat Bantuan</a></li>
-                    <li><a href="#" class="hover:text-emerald-200">Syarat & Ketentuan</a></li>
-                    <li><a href="#" class="hover:text-emerald-200">Kebijakan Privasi</a></li>
-                </ul>
-            </div>
-
-            <div>
-                <h4 class="text-sm font-bold text-white mb-3 uppercase tracking-wide">Helavio</h4>
-                <ul class="space-y-2 text-sm text-slate-200">
-                    <li><a href="#" class="hover:text-emerald-200">Tentang Kami</a></li>
-                    <li><a href="#" class="hover:text-emerald-200">Artikel Terbaru</a></li>
-                    <li><a href="#" class="hover:text-emerald-200">Tim Medis</a></li>
-                    <li><a href="#" class="hover:text-emerald-200">Kontak</a></li>
-                </ul>
-            </div>
-
-            <div class="space-y-2 text-sm text-slate-200">
-                <h4 class="text-sm font-bold text-white mb-3 uppercase tracking-wide">Kontak</h4>
-                <p>help@kulosehat.com</p>
-                <p>021-5095-9900</p>
-                <div class="flex gap-3 pt-2">
-                    <span class="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-emerald-200 text-xs font-semibold">IG</span>
-                    <span class="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-emerald-200 text-xs font-semibold">YT</span>
-                    <span class="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-emerald-200 text-xs font-semibold">FB</span>
-                </div>
-            </div>
-        </div>
-        <div class="relative border-t border-white/10">
-            <div class="max-w-6xl mx-auto px-6 lg:px-8 py-4 text-xs text-slate-300 flex flex-col sm:flex-row justify-between gap-2">
-                <span>Ac {{ date('Y') }} Helavio. All rights reserved.</span>
-                <span class="text-emerald-200 font-semibold">Keamanan & Privasi</span>
-            </div>
-        </div>
-    </footer>
+    <x-ai-orb />
 </body>
 </html>

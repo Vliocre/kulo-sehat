@@ -5,205 +5,365 @@
 @section('content')
     @php
         $bmiResult = session('bmi_result');
-        $bmiProgress = $bmiResult ? min(($bmiResult['bmi'] / 40) * 100, 100) : 0;
-    @endphp
+        $latestHistory = isset($weightHistories) && $weightHistories->isNotEmpty() ? $weightHistories->first() : null;
 
-    <style>
-        body > div.min-h-screen > nav {
-            display: none;
+        $displayBmi = $bmiResult['bmi'] ?? ($latestHistory ? round((float) $latestHistory->bmi, 1) : null);
+        $displayHeight = old('tinggi', $latestHistory ? (float) $latestHistory->height : null);
+        $displayWeight = old('berat', $latestHistory ? (float) $latestHistory->weight : null);
+        $displayGender = old('gender', 'Pria');
+
+        $rawCategory = $bmiResult['category'] ?? ($latestHistory->bmi_category ?? null);
+
+        $categoryMeta = match ($rawCategory) {
+            'Kurus' => [
+                'badge' => 'Berat Kurang',
+                'badge_bg' => 'bg-[#DBEAFE] text-[#1D4ED8]',
+                'slug' => 'kurus',
+                'key' => 'kurus',
+                'tips' => [
+                    'Tambahkan asupan kalori padat gizi dari protein hewani, kacang-kacangan, dan karbohidrat kompleks.',
+                    'Makan lebih sering dalam porsi kecil 5 hingga 6 kali sehari agar kebutuhan energi terpenuhi.',
+                    'Lakukan latihan kekuatan ringan secara rutin untuk membangun massa otot secara sehat.',
+                ],
+            ],
+            'Ideal' => [
+                'badge' => 'Berat Ideal',
+                'badge_bg' => 'bg-[#D8F5E3] text-[#0B6357]',
+                'slug' => 'ideal',
+                'key' => 'ideal',
+                'tips' => [
+                    'Pertahankan pola makan seimbang dengan protein cukup dan sayur harian.',
+                    'Lakukan aktivitas fisik sedang minimal 150 menit setiap minggu.',
+                    'Cek ulang berat badan sebulan sekali dan pantau kualitas tidur.',
+                ],
+            ],
+            'Gemuk' => [
+                'badge' => 'Berat Berlebih',
+                'badge_bg' => 'bg-[#FEF3C7] text-[#92400E]',
+                'slug' => 'gemuk',
+                'key' => 'gemuk',
+                'tips' => [
+                    'Kurangi minuman manis dan camilan olahan, lalu perbanyak serat dari sayur serta buah segar.',
+                    'Targetkan aktivitas aerobik seperti jalan cepat atau bersepeda minimal 30 menit per hari.',
+                    'Pantau porsi makan harian dan hindari makan besar menjelang jam tidur.',
+                ],
+            ],
+            'Obesitas' => [
+                'badge' => 'Obesitas',
+                'badge_bg' => 'bg-[#FEE2E2] text-[#B91C1C]',
+                'slug' => 'obesitas',
+                'key' => 'obesitas',
+                'tips' => [
+                    'Konsultasikan rencana penurunan berat badan bertahap bersama dokter atau ahli gizi.',
+                    'Mulai olahraga berdampak rendah seperti jalan santai atau berenang untuk menjaga sendi.',
+                    'Periksa rutin tekanan darah, gula darah, dan profil lipid untuk mencegah komplikasi.',
+                ],
+            ],
+            default => [
+                'badge' => 'Siap Dihitung',
+                'badge_bg' => 'bg-white/20 text-white',
+                'slug' => 'ideal',
+                'key' => null,
+                'tips' => [
+                    'Pertahankan pola makan seimbang dengan protein cukup dan sayur harian.',
+                    'Lakukan aktivitas fisik sedang minimal 150 menit setiap minggu.',
+                    'Cek ulang berat badan sebulan sekali dan pantau kualitas tidur.',
+                ],
+            ],
+        };
+
+        $articleSlug = $bmiResult['article_slug'] ?? $categoryMeta['slug'];
+
+        $idealMin = null;
+        $idealMax = null;
+        if ($displayHeight && (float) $displayHeight > 0) {
+            $hMeters = ((float) $displayHeight) / 100;
+            $idealMin = number_format(18.5 * $hMeters * $hMeters, 1);
+            $idealMax = number_format(24.9 * $hMeters * $hMeters, 1);
         }
 
-        .bmi-page {
-            background:
-                radial-gradient(circle at 15% 10%, rgba(34, 197, 94, 0.14), transparent 40%),
-                radial-gradient(circle at 85% 0%, rgba(14, 165, 233, 0.12), transparent 45%),
-                linear-gradient(135deg, #f6fffb 0%, #f0f7ff 45%, #eefcf6 100%);
-        }
-
-        .bmi-card {
-            background: rgba(255, 255, 255, 0.88);
-            border: 1px solid rgba(15, 23, 42, 0.08);
-            box-shadow: 0 18px 50px rgba(15, 23, 42, 0.12);
-            border-radius: 24px;
-        }
-
-        .bmi-hero {
-            background: linear-gradient(135deg, rgba(52, 211, 153, 0.22), rgba(56, 189, 248, 0.2));
-            border: 1px solid rgba(255, 255, 255, 0.6);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .bmi-hero::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background:
-                radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.2), transparent 45%),
-                radial-gradient(circle at 85% 0%, rgba(56, 189, 248, 0.2), transparent 45%);
-            pointer-events: none;
-        }
-
-        .bmi-fade-up {
-            animation: bmiFadeUp 700ms ease-out both;
-        }
-
-        .bmi-fade-up.delay-1 { animation-delay: 120ms; }
-        .bmi-fade-up.delay-2 { animation-delay: 220ms; }
-        .bmi-fade-up.delay-3 { animation-delay: 320ms; }
-
-        @keyframes bmiFadeUp {
-            from { opacity: 0; transform: translateY(16px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .bmi-pulse {
-            animation: bmiPulse 3s ease-in-out infinite;
-        }
-
-        @keyframes bmiPulse {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-4px); }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            .bmi-fade-up,
-            .bmi-pulse {
-                animation: none !important;
+        // Compute marker position (%) across the 4 equal visual segments:
+        // [0..25%]: <18.5 (12..18.5), [25..50%]: 18.5..24.9, [50..75%]: 25..29.9, [75..100%]: 30..40
+        $markerPercent = null;
+        if ($displayBmi !== null) {
+            $b = (float) $displayBmi;
+            if ($b < 18.5) {
+                $markerPercent = max(4, min(23, (($b - 12) / (18.5 - 12)) * 25));
+            } elseif ($b < 25) {
+                $markerPercent = 25 + (($b - 18.5) / (25 - 18.5)) * 25;
+            } elseif ($b < 30) {
+                $markerPercent = 50 + (($b - 25) / (30 - 25)) * 25;
+            } else {
+                $markerPercent = min(96, 75 + (($b - 30) / 10) * 25);
             }
         }
-    </style>
+    @endphp
 
-    <div class="bmi-page min-h-screen px-4 py-8">
-        <x-public-navbar />
-        <div class="max-w-6xl mx-auto space-y-6 pt-24">
-            <div class="bmi-card bmi-hero px-6 py-6 text-center bmi-fade-up delay-1">
-                <div class="relative z-10">
-                    <div class="inline-flex items-center gap-2 text-emerald-700 text-sm font-semibold uppercase tracking-[0.2em]">
-                        <span class="h-2 w-2 rounded-full bg-emerald-500 bmi-pulse"></span>
-                        BMI Calculator
-                    </div>
-                    <h1 class="text-3xl md:text-4xl font-bold text-slate-800 mt-2">Kalkulator BMI</h1>
-                    <p class="text-slate-600 mt-2 max-w-2xl mx-auto">
-                        Hitung indeks massa tubuh dengan cepat dan dapatkan ringkasan kategori kesehatan secara jelas.
-                    </p>
-                </div>
+    <x-public-navbar />
+
+    <div class="relative z-10 min-h-screen bg-transparent pb-4">
+        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-0 pt-9 space-y-7">
+
+            {{-- Page Header --}}
+            <div>
+                <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-[#0B6357]">
+                    ALAT KESEHATAN
+                </p>
+                <h1 class="mt-1.5 text-[28px] sm:text-[32px] font-bold text-[#0F2623] tracking-[-0.02em] leading-tight">
+                    Kalkulator Indeks Massa Tubuh (BMI)
+                </h1>
+                <p class="mt-2 text-[14.5px] text-[#425C57]">
+                    Hitung kategori berat badan ideal berdasarkan tinggi, berat, dan usia untuk panduan kesehatan harian.
+                </p>
             </div>
 
-            <div class="grid lg:grid-cols-2 gap-6">
-                <div class="bmi-card p-6 bmi-fade-up delay-2">
-                    <div class="flex items-center justify-between flex-wrap gap-3 mb-5">
-                        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-semibold tracking-[0.2em]">
-                            BMI CALC
-                        </span>
-                        <span class="text-slate-500 text-sm">Kalkulasi cepat dan akurat</span>
-                    </div>
+            {{-- 2-Column Main Cards --}}
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
 
-                    <div class="mb-4">
-                        <h2 class="text-lg font-semibold text-slate-800">Input Data Anda</h2>
-                        <p class="text-sm text-slate-500">Masukkan informasi untuk menghitung BMI secara akurat.</p>
+                {{-- LEFT CARD: Input Form --}}
+                <div class="bg-white rounded-[20px] p-6 sm:p-8">
+                    <div>
+                        <h2 class="text-[20px] font-bold text-[#0F2623]">Data Tubuh</h2>
+                        <p class="mt-1 text-[13px] text-[#6E8580]">Masukkan data terkini untuk hasil perhitungan yang akurat.</p>
                     </div>
 
                     @if (session('success'))
-                        <div class="mb-4 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">
+                        <div class="mt-4 rounded-[12px] bg-[#EDF5F3] px-4 py-3 text-[13px] font-medium text-[#0B6357]">
                             {{ session('success') }}
                         </div>
                     @endif
 
                     @if ($errors->any())
-                        <div class="mb-4 rounded-2xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                        <div class="mt-4 rounded-[12px] bg-[#FEF2F2] px-4 py-3 text-[13px] font-medium text-[#DC2626]">
                             {{ $errors->first() }}
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('kalkulator') }}" class="space-y-4">
+                    <form method="POST"
+                          action="{{ route('kalkulator') }}"
+                          x-data="{ gender: '{{ $displayGender }}' }"
+                          class="mt-6 space-y-5">
                         @csrf
+
+                        {{-- Jenis Kelamin Segmented Toggle --}}
                         <div>
-                            <label class="block text-sm font-medium text-slate-600 mb-1">Jenis Kelamin</label>
-                            <select id="gender" name="gender" class="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-300 focus:outline-none bg-white">
-                                <option value="Pria" @selected(old('gender') === 'Pria')>Pria</option>
-                                <option value="Wanita" @selected(old('gender') === 'Wanita')>Wanita</option>
-                            </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-slate-600 mb-1">Tinggi Badan (cm)</label>
-                            <input type="number" id="tinggi" name="tinggi" value="{{ old('tinggi') }}" placeholder="Contoh: 170"
-                                class="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-300 focus:outline-none">
-                        </div>
-
-                        <div>
-                            <label class="block text-sm font-medium text-slate-600 mb-1">Berat Badan (kg)</label>
-                            <input type="number" id="berat" name="berat" value="{{ old('berat') }}" placeholder="Contoh: 65"
-                                class="w-full p-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-emerald-300 focus:outline-none">
-                        </div>
-
-                        <button type="submit"
-                            class="w-full bg-emerald-500 hover:bg-emerald-600 text-white py-3 rounded-xl font-semibold transition duration-300 transform hover:-translate-y-0.5">
-                            Hitung dan Simpan BMI
-                        </button>
-                    </form>
-                </div>
-
-                <div class="space-y-6 bmi-fade-up delay-3">
-                    <div class="bmi-card p-6">
-                        <h3 class="text-lg font-semibold text-slate-800 mb-2">Tentang BMI</h3>
-                        <p class="text-sm text-slate-600 mb-4">
-                            Body Mass Index (BMI) membantu mengukur berat badan ideal berdasarkan tinggi dan berat badan Anda.
-                        </p>
-                        <div class="space-y-2 text-sm">
-                            <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-sky-400"></span>&lt; 18.5 : Kurus</div>
-                            <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>18.5 - 24.9 : Ideal</div>
-                            <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-yellow-400"></span>25 - 29.9 : Gemuk</div>
-                            <div class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full bg-rose-400"></span>&gt; 30 : Obesitas</div>
-                        </div>
-                    </div>
-
-                    <div id="resultCard" class="bmi-card p-6 text-center transition-all duration-500 {{ $bmiResult ? 'opacity-100 scale-100' : 'opacity-0 scale-95' }}">
-                        <h2 class="text-lg font-semibold mb-2 text-slate-700">Hasil Anda</h2>
-                        <div id="bmiValue" class="text-4xl font-bold text-emerald-600 mb-1">{{ $bmiResult['bmi'] ?? '0' }}</div>
-                        <div id="kategori" class="text-sm font-medium text-slate-500 mb-4">{{ $bmiResult['category'] ?? '-' }}</div>
-
-                        <div class="w-full bg-slate-200 rounded-full h-3">
-                            <div id="progressBar"
-                                class="h-3 rounded-full transition-all duration-700 {{ $bmiResult['badge_class'] ?? 'bg-emerald-500' }}"
-                                style="width:{{ $bmiProgress }}%">
+                            <span class="block text-[13px] font-semibold text-[#0F2623] mb-2">Jenis Kelamin</span>
+                            <div class="grid grid-cols-2 gap-1 rounded-[12px] bg-[#EDF5F3] p-1">
+                                <label class="cursor-pointer">
+                                    <input type="radio"
+                                           name="gender"
+                                           value="Pria"
+                                           x-model="gender"
+                                           class="sr-only"
+                                           {{ $displayGender === 'Pria' ? 'checked' : '' }}>
+                                    <span :class="gender === 'Pria' ? 'bg-white text-[#0B6357] font-semibold' : 'text-[#425C57] font-medium hover:text-[#0F2623]'"
+                                          class="flex items-center justify-center rounded-[9px] py-2.5 text-[13.5px] transition">
+                                        Laki-laki
+                                    </span>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio"
+                                           name="gender"
+                                           value="Wanita"
+                                           x-model="gender"
+                                           class="sr-only"
+                                           {{ $displayGender === 'Wanita' ? 'checked' : '' }}>
+                                    <span :class="gender === 'Wanita' ? 'bg-white text-[#0B6357] font-semibold' : 'text-[#425C57] font-medium hover:text-[#0F2623]'"
+                                          class="flex items-center justify-center rounded-[9px] py-2.5 text-[13.5px] transition">
+                                        Perempuan
+                                    </span>
+                                </label>
                             </div>
                         </div>
 
-                        <div class="mt-5 rounded-2xl bg-slate-50 px-4 py-4 text-left">
-                            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Rekomendasi Artikel</p>
-                            <p id="messageText" class="mt-2 text-sm text-slate-600">
-                                {{ $bmiResult['note'] ?? 'Hitung BMI Anda terlebih dahulu untuk melihat rekomendasi artikel yang sesuai.' }}
-                            </p>jhvffvd bvcxzz                                  <a id="articleCta"
-                               href="{{ $bmiResult ? route('articles.public.index', ['category' => $bmiResult['article_slug'], 'from' => 'kalkulator']) : route('articles.public.index') }}"
-                               class="mt-4 inline-flex items-center rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700">
-                                {{ $bmiResult ? 'Baca Artikel ' . $bmiResult['category'] : 'Lihat Artikel' }}
+                        {{-- Tinggi Badan --}}
+                        <div>
+                            <label for="tinggi" class="block text-[13px] font-semibold text-[#0F2623] mb-2">Tinggi Badan</label>
+                            <div class="flex items-center h-[48px] rounded-[12px] border border-[#DCE8E5] bg-white px-4 focus-within:border-[#0B6357] focus-within:ring-1 focus-within:ring-[#0B6357] transition">
+                                <input type="number"
+                                       step="0.1"
+                                       min="1"
+                                       max="250"
+                                       id="tinggi"
+                                       name="tinggi"
+                                       value="{{ $displayHeight }}"
+                                       placeholder="172"
+                                       required
+                                       class="w-full border-0 p-0 bg-transparent text-[15px] font-semibold text-[#0F2623] placeholder-[#94A8A4] focus:ring-0">
+                                <span class="text-[13px] font-medium text-[#6E8580] shrink-0 ms-2">cm</span>
+                            </div>
+                        </div>
+
+                        {{-- Berat Badan --}}
+                        <div>
+                            <label for="berat" class="block text-[13px] font-semibold text-[#0F2623] mb-2">Berat Badan</label>
+                            <div class="flex items-center h-[48px] rounded-[12px] border border-[#DCE8E5] bg-white px-4 focus-within:border-[#0B6357] focus-within:ring-1 focus-within:ring-[#0B6357] transition">
+                                <input type="number"
+                                       step="0.1"
+                                       min="1"
+                                       max="300"
+                                       id="berat"
+                                       name="berat"
+                                       value="{{ $displayWeight }}"
+                                       placeholder="66"
+                                       required
+                                       class="w-full border-0 p-0 bg-transparent text-[15px] font-semibold text-[#0F2623] placeholder-[#94A8A4] focus:ring-0">
+                                <span class="text-[13px] font-medium text-[#6E8580] shrink-0 ms-2">kg</span>
+                            </div>
+                        </div>
+
+                        {{-- Usia --}}
+                        <div>
+                            <label for="usia" class="block text-[13px] font-semibold text-[#0F2623] mb-2">Usia</label>
+                            <div class="flex items-center h-[48px] rounded-[12px] border border-[#DCE8E5] bg-white px-4 focus-within:border-[#0B6357] focus-within:ring-1 focus-within:ring-[#0B6357] transition">
+                                <input type="number"
+                                       min="1"
+                                       max="120"
+                                       id="usia"
+                                       name="usia"
+                                       value="{{ old('usia') }}"
+                                       placeholder="27"
+                                       class="w-full border-0 p-0 bg-transparent text-[15px] font-semibold text-[#0F2623] placeholder-[#94A8A4] focus:ring-0">
+                                <span class="text-[13px] font-medium text-[#6E8580] shrink-0 ms-2">tahun</span>
+                            </div>
+                        </div>
+
+                        <button type="submit"
+                                class="w-full rounded-[12px] bg-[#0B6357] py-3.5 text-[14.5px] font-semibold text-white hover:bg-[#09544A] transition">
+                            Hitung BMI
+                        </button>
+                    </form>
+
+                    {{-- Quiet Clinical Note --}}
+                    <div class="mt-5 rounded-[12px] bg-[#EDF5F3] px-4 py-3.5">
+                        <p class="text-[12px] leading-[1.55] text-[#425C57]">
+                            Catatan: BMI adalah indikator awal dan tidak menggantikan evaluasi komposisi tubuh dari dokter.
+                        </p>
+                    </div>
+                </div>
+
+                {{-- RIGHT CARD: Result, Scale, Recommendations, Alice AI --}}
+                <div id="resultCard" class="bg-white rounded-[20px] p-6 sm:p-8">
+                    {{-- Solid Teal Score Block --}}
+                    <div class="rounded-[16px] bg-[#0B6357] p-6 text-white">
+                        <p class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9ED6CD]">
+                            SKOR BMI ANDA
+                        </p>
+                        <div class="mt-2.5 flex items-center gap-4 flex-wrap">
+                            <span id="bmiValue" class="text-[44px] font-bold leading-none tracking-[-0.02em] text-white">
+                                {{ $displayBmi !== null ? number_format((float) $displayBmi, 1) : '--' }}
+                            </span>
+                            <span id="kategori"
+                                  class="inline-flex items-center rounded-full px-3.5 py-1 text-[12.5px] font-bold {{ $categoryMeta['badge_bg'] }}">
+                                {{ $categoryMeta['badge'] }}
+                            </span>
+                        </div>
+                        <p id="idealRangeText" class="mt-3.5 text-[13px] text-white/80">
+                            @if ($idealMin && $idealMax)
+                                Rentang berat ideal untuk tinggi {{ rtrim(rtrim(number_format((float) $displayHeight, 1, '.', ''), '0'), '.') }} cm: {{ $idealMin }} - {{ $idealMax }} kg
+                            @else
+                                Masukkan tinggi dan berat badan untuk melihat rentang berat ideal Anda.
+                            @endif
+                        </p>
+                    </div>
+
+                    {{-- Skala Kategori BMI --}}
+                    <div class="mt-6 pb-5 border-b border-[#DCE8E5]">
+                        <h3 class="text-[13.5px] font-bold text-[#0F2623] mb-3.5">Skala Kategori BMI</h3>
+
+                        <div class="relative">
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <div class="h-2.5 rounded-full bg-[#2563EB]"></div>
+                                <div class="h-2.5 rounded-full bg-[#15803D]"></div>
+                                <div class="h-2.5 rounded-full bg-[#D97706]"></div>
+                                <div class="h-2.5 rounded-full bg-[#DC2626]"></div>
+                            </div>
+                            <span id="bmiMarker"
+                                  style="left: {{ $markerPercent !== null ? number_format($markerPercent, 1, '.', '') . '%' : '37.5%' }};"
+                                  class="{{ $markerPercent !== null ? '' : 'hidden' }} absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 rounded-full bg-[#0B6357] border-[2.5px] border-white transition-all duration-300"></span>
+                        </div>
+
+                        <div class="mt-2.5 grid grid-cols-4 gap-1.5 text-[11px]">
+                            <span id="scaleLabelKurus" class="{{ $categoryMeta['key'] === 'kurus' ? 'font-bold text-[#2563EB]' : 'text-[#6E8580]' }}">
+                                Kurus (&lt;18.5)
+                            </span>
+                            <span id="scaleLabelIdeal" class="{{ $categoryMeta['key'] === 'ideal' ? 'font-bold text-[#15803D]' : 'text-[#6E8580]' }}">
+                                Ideal (18.5-24.9)
+                            </span>
+                            <span id="scaleLabelGemuk" class="{{ $categoryMeta['key'] === 'gemuk' ? 'font-bold text-[#D97706]' : 'text-[#6E8580]' }}">
+                                Berlebih (25-29.9)
+                            </span>
+                            <span id="scaleLabelObesitas" class="{{ $categoryMeta['key'] === 'obesitas' ? 'font-bold text-[#DC2626]' : 'text-[#6E8580]' }}">
+                                Obesitas (&gt;=30)
+                            </span>
+                        </div>
+                    </div>
+
+                    {{-- Rekomendasi Harian --}}
+                    <div class="mt-5">
+                        <h3 class="text-[13.5px] font-bold text-[#0F2623] mb-3">Rekomendasi Harian</h3>
+                        <ul id="recommendationsList" class="space-y-2.5 text-[13px] leading-[1.55] text-[#425C57]">
+                            @foreach ($categoryMeta['tips'] as $tip)
+                                <li class="flex items-start gap-2.5">
+                                    <span class="mt-2 h-1.5 w-1.5 rounded-full bg-[#0B6357] shrink-0"></span>
+                                    <span>{{ $tip }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+
+                        <div class="mt-4">
+                            <a id="articleCta"
+                               href="{{ $displayBmi !== null ? route('articles.public.index', ['category' => $articleSlug, 'from' => 'kalkulator']) : route('articles.public.index') }}"
+                               class="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0B6357] hover:text-[#09544A] transition">
+                                <span>{{ $rawCategory ? 'Baca Artikel Kategori ' . $rawCategory : 'Lihat Artikel Kesehatan' }}</span>
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-6-6 6 6-6 6"/>
+                                </svg>
                             </a>
                         </div>
+                    </div>
+
+                    {{-- Alice AI CTA Box --}}
+                    <div class="mt-6 rounded-[14px] bg-[#EDF5F3] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <p class="text-[13.5px] font-bold text-[#0F2623]">Ingin rencana nutrisi personal?</p>
+                            <p id="alicePromptText" class="mt-0.5 text-[12px] text-[#425C57]">
+                                @if ($displayBmi !== null)
+                                    Diskusikan hasil BMI {{ number_format((float) $displayBmi, 1) }} ini bersama Alice AI.
+                                @else
+                                    Diskusikan target berat badan dan pola makan harianmu bersama Alice AI.
+                                @endif
+                            </p>
+                        </div>
+                        <a href="{{ Auth::check() ? route('ai-assistant.index') : route('login') }}"
+                           class="shrink-0 inline-flex items-center justify-center rounded-[10px] bg-[#0B6357] px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-[#09544A] transition">
+                            Tanya Alice AI
+                        </a>
                     </div>
                 </div>
             </div>
 
-            <div class="bmi-card p-6 bmi-fade-up delay-3">
+            {{-- Riwayat Berat Badan Card --}}
+            <div class="bg-white rounded-[20px] p-6 sm:p-8">
                 <div class="flex items-center justify-between flex-wrap gap-3">
                     <div>
-                        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Riwayat Berat Badan</p>
-                        <h2 class="mt-2 text-xl font-bold text-slate-800">Catatan BMI Terbaru</h2>
+                        <p class="text-[11px] font-bold uppercase tracking-[0.12em] text-[#0B6357]">RIWAYAT BERAT BADAN</p>
+                        <h2 class="mt-1 text-[20px] font-bold text-[#0F2623]">Catatan BMI Terbaru</h2>
                     </div>
                     @guest
-                        <a href="{{ route('login') }}" class="rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
-                            Login untuk menyimpan
+                        <a href="{{ route('login') }}"
+                           class="inline-flex items-center justify-center rounded-[10px] bg-[#0B6357] px-4 py-2.5 text-[13px] font-semibold text-white hover:bg-[#09544A] transition">
+                            Masuk untuk menyimpan
                         </a>
                     @endguest
                 </div>
 
                 <div class="mt-5 overflow-x-auto">
                     @auth
-                        @if ($weightHistories->isNotEmpty())
-                            <table class="w-full min-w-[620px] text-left text-sm">
+                        @if (isset($weightHistories) && $weightHistories->isNotEmpty())
+                            <table class="w-full min-w-[620px] text-left text-[13.5px]">
                                 <thead>
-                                    <tr class="border-b border-slate-100 text-xs uppercase tracking-[0.15em] text-slate-500">
+                                    <tr class="border-b border-[#DCE8E5] text-[11px] font-bold uppercase tracking-[0.1em] text-[#6E8580]">
                                         <th class="py-3 pr-4">Tanggal</th>
                                         <th class="py-3 pr-4">Tinggi</th>
                                         <th class="py-3 pr-4">Berat</th>
@@ -211,88 +371,177 @@
                                         <th class="py-3">Kategori</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-slate-100">
+                                <tbody class="divide-y divide-[#DCE8E5]">
                                     @foreach ($weightHistories as $history)
                                         <tr>
-                                            <td class="py-3 pr-4 text-slate-600">{{ \Carbon\Carbon::parse($history->recorded_at)->isoFormat('D MMM YYYY, HH:mm') }}</td>
-                                            <td class="py-3 pr-4 font-semibold text-slate-800">{{ number_format($history->height, 0) }} cm</td>
-                                            <td class="py-3 pr-4 font-semibold text-slate-800">{{ number_format($history->weight, 1) }} kg</td>
-                                            <td class="py-3 pr-4 font-bold text-emerald-700">{{ number_format($history->bmi, 1) }}</td>
-                                            <td class="py-3 text-slate-600">{{ $history->bmi_category }}</td>
+                                            <td class="py-3.5 pr-4 text-[#425C57]">
+                                                {{ \Carbon\Carbon::parse($history->recorded_at)->isoFormat('D MMM YYYY, HH:mm') }}
+                                            </td>
+                                            <td class="py-3.5 pr-4 font-semibold text-[#0F2623]">
+                                                {{ number_format($history->height, 0) }} cm
+                                            </td>
+                                            <td class="py-3.5 pr-4 font-semibold text-[#0F2623]">
+                                                {{ number_format($history->weight, 1) }} kg
+                                            </td>
+                                            <td class="py-3.5 pr-4 font-bold text-[#0B6357]">
+                                                {{ number_format($history->bmi, 1) }}
+                                            </td>
+                                            <td class="py-3.5 text-[#425C57]">
+                                                {{ $history->bmi_category }}
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                             </table>
                         @else
-                            <div class="rounded-2xl border border-dashed border-emerald-100 bg-emerald-50/50 px-4 py-6 text-sm text-slate-600">
-                                Belum ada riwayat. Isi form di atas untuk menyimpan berat badan pertama Anda.
+                            <div class="rounded-[12px] bg-[#EDF5F3] px-4 py-5 text-[13.5px] text-[#425C57]">
+                                Belum ada riwayat. Isi formulir di atas lalu klik Hitung BMI untuk menyimpan catatan pertama Anda.
                             </div>
                         @endif
                     @else
-                        <div class="rounded-2xl border border-dashed border-emerald-100 bg-emerald-50/50 px-4 py-6 text-sm text-slate-600">
-                            Kalkulator bisa dibuka semua pengunjung, tetapi riwayat berat badan hanya tersimpan setelah login.
+                        <div class="rounded-[12px] bg-[#EDF5F3] px-4 py-5 text-[13.5px] text-[#425C57]">
+                            Kalkulator dapat digunakan semua pengunjung. Masuk ke akun Helavio untuk menyimpan riwayat berat badan secara otomatis.
                         </div>
                     @endauth
                 </div>
             </div>
+
         </div>
     </div>
 
+    <x-site-footer />
+
     <script>
         function hitungBMI() {
-            let tinggi = document.getElementById('tinggi').value;
-            let berat = document.getElementById('berat').value;
+            const tinggiInput = document.getElementById('tinggi');
+            const beratInput = document.getElementById('berat');
+            const tinggiCm = parseFloat(tinggiInput?.value || '');
+            const beratKg = parseFloat(beratInput?.value || '');
 
-            if (tinggi === "" || berat === "") {
-                alert("Tinggi dan Berat harus diisi!");
+            if (!tinggiCm || !beratKg || tinggiCm <= 0 || beratKg <= 0) {
                 return;
             }
 
-            tinggi = tinggi / 100;
-            let bmi = berat / (tinggi * tinggi);
-            bmi = bmi.toFixed(1);
+            const tinggiM = tinggiCm / 100;
+            const bmiNum = beratKg / (tinggiM * tinggiM);
+            const bmiFixed = bmiNum.toFixed(1);
+            const idealMin = (18.5 * tinggiM * tinggiM).toFixed(1);
+            const idealMax = (24.9 * tinggiM * tinggiM).toFixed(1);
 
-            let kategori = "";
-            let warna = "bg-emerald-500";
-            let progress = Math.min((bmi / 40) * 100, 100);
-            let articleSlug = "ideal";
-            let message = "";
+            let badge = 'Berat Ideal';
+            let badgeClass = 'bg-[#D8F5E3] text-[#0B6357]';
+            let kategoriLabel = 'Ideal';
+            let articleSlug = 'ideal';
+            let activeKey = 'ideal';
+            let markerPct = 37.5;
+            let tips = [
+                'Pertahankan pola makan seimbang dengan protein cukup dan sayur harian.',
+                'Lakukan aktivitas fisik sedang minimal 150 menit setiap minggu.',
+                'Cek ulang berat badan sebulan sekali dan pantau kualitas tidur.'
+            ];
 
-            if (bmi < 18.5) {
-                kategori = "Kurus";
-                warna = "bg-sky-400";
-                articleSlug = "kurus";
-                message = "BMI Anda masuk kategori kurus. Baca artikel kategori kurus untuk memahami cara meningkatkan berat badan dan asupan gizi secara sehat.";
-            } else if (bmi >= 18.5 && bmi <= 24.9) {
-                kategori = "Ideal";
-                warna = "bg-emerald-500";
-                articleSlug = "ideal";
-                message = "BMI Anda berada di kategori ideal. Baca artikel kategori ideal untuk menjaga pola makan, aktivitas, dan kebiasaan sehat Anda.";
-            } else if (bmi >= 25 && bmi <= 29.9) {
-                kategori = "Gemuk";
-                warna = "bg-yellow-400";
-                articleSlug = "gemuk";
-                message = "BMI Anda masuk kategori gemuk. Baca artikel kategori gemuk untuk mulai memperbaiki pola makan dan aktivitas fisik secara bertahap.";
+            if (bmiNum < 18.5) {
+                badge = 'Berat Kurang';
+                badgeClass = 'bg-[#DBEAFE] text-[#1D4ED8]';
+                kategoriLabel = 'Kurus';
+                articleSlug = 'kurus';
+                activeKey = 'kurus';
+                markerPct = Math.max(4, Math.min(23, ((bmiNum - 12) / (18.5 - 12)) * 25));
+                tips = [
+                    'Tambahkan asupan kalori padat gizi dari protein hewani, kacang-kacangan, dan karbohidrat kompleks.',
+                    'Makan lebih sering dalam porsi kecil 5 hingga 6 kali sehari agar kebutuhan energi terpenuhi.',
+                    'Lakukan latihan kekuatan ringan secara rutin untuk membangun massa otot secara sehat.'
+                ];
+            } else if (bmiNum < 25) {
+                markerPct = 25 + ((bmiNum - 18.5) / (25 - 18.5)) * 25;
+            } else if (bmiNum < 30) {
+                badge = 'Berat Berlebih';
+                badgeClass = 'bg-[#FEF3C7] text-[#92400E]';
+                kategoriLabel = 'Gemuk';
+                articleSlug = 'gemuk';
+                activeKey = 'gemuk';
+                markerPct = 50 + ((bmiNum - 25) / (30 - 25)) * 25;
+                tips = [
+                    'Kurangi minuman manis dan camilan olahan, lalu perbanyak serat dari sayur serta buah segar.',
+                    'Targetkan aktivitas aerobik seperti jalan cepat atau bersepeda minimal 30 menit per hari.',
+                    'Pantau porsi makan harian dan hindari makan besar menjelang jam tidur.'
+                ];
             } else {
-                kategori = "Obesitas";
-                warna = "bg-rose-400";
-                articleSlug = "obesitas";
-                message = "BMI Anda masuk kategori obesitas. Baca artikel kategori obesitas untuk memahami risiko kesehatan dan langkah penanganan yang perlu diprioritaskan.";
+                badge = 'Obesitas';
+                badgeClass = 'bg-[#FEE2E2] text-[#B91C1C]';
+                kategoriLabel = 'Obesitas';
+                articleSlug = 'obesitas';
+                activeKey = 'obesitas';
+                markerPct = Math.min(96, 75 + ((bmiNum - 30) / 10) * 25);
+                tips = [
+                    'Konsultasikan rencana penurunan berat badan bertahap bersama dokter atau ahli gizi.',
+                    'Mulai olahraga berdampak rendah seperti jalan santai atau berenang untuk menjaga sendi.',
+                    'Periksa rutin tekanan darah, gula darah, dan profil lipid untuk mencegah komplikasi.'
+                ];
             }
 
-            document.getElementById("bmiValue").innerText = bmi;
-            document.getElementById("kategori").innerText = kategori;
-            document.getElementById("messageText").innerText = message;
-            document.getElementById("articleCta").href = "{{ route('articles.public.index') }}" + "?category=" + articleSlug + "&from=kalkulator";
-            document.getElementById("articleCta").innerText = "Baca Artikel " + kategori;
+            const bmiValueEl = document.getElementById('bmiValue');
+            const kategoriEl = document.getElementById('kategori');
+            const idealRangeEl = document.getElementById('idealRangeText');
+            const markerEl = document.getElementById('bmiMarker');
+            const recsEl = document.getElementById('recommendationsList');
+            const articleCtaEl = document.getElementById('articleCta');
+            const alicePromptEl = document.getElementById('alicePromptText');
 
-            let progressBar = document.getElementById("progressBar");
-            progressBar.style.width = progress + "%";
-            progressBar.className = "h-3 rounded-full transition-all duration-700 " + warna;
+            if (bmiValueEl) bmiValueEl.textContent = bmiFixed;
+            if (kategoriEl) {
+                kategoriEl.textContent = badge;
+                kategoriEl.className = 'inline-flex items-center rounded-full px-3.5 py-1 text-[12.5px] font-bold ' + badgeClass;
+            }
+            if (idealRangeEl) {
+                idealRangeEl.textContent = 'Rentang berat ideal untuk tinggi ' + tinggiCm + ' cm: ' + idealMin + ' - ' + idealMax + ' kg';
+            }
+            if (markerEl) {
+                markerEl.style.left = markerPct.toFixed(1) + '%';
+                markerEl.classList.remove('hidden');
+            }
 
-            let resultCard = document.getElementById("resultCard");
-            resultCard.classList.remove("opacity-0", "scale-95");
-            resultCard.classList.add("opacity-100", "scale-100");
+            const labelMap = {
+                kurus: ['scaleLabelKurus', 'font-bold text-[#2563EB]'],
+                ideal: ['scaleLabelIdeal', 'font-bold text-[#15803D]'],
+                gemuk: ['scaleLabelGemuk', 'font-bold text-[#D97706]'],
+                obesitas: ['scaleLabelObesitas', 'font-bold text-[#DC2626]']
+            };
+
+            Object.entries(labelMap).forEach(([key, [id, activeClass]]) => {
+                const el = document.getElementById(id);
+                if (el) el.className = key === activeKey ? activeClass : 'text-[#6E8580]';
+            });
+
+            if (recsEl) {
+                recsEl.innerHTML = tips.map((tip) => (
+                    '<li class="flex items-start gap-2.5">' +
+                        '<span class="mt-2 h-1.5 w-1.5 rounded-full bg-[#0B6357] shrink-0"></span>' +
+                        '<span>' + tip + '</span>' +
+                    '</li>'
+                )).join('');
+            }
+
+            if (articleCtaEl) {
+                articleCtaEl.href = "{{ route('articles.public.index') }}" + '?category=' + articleSlug + '&from=kalkulator';
+                const ctaSpan = articleCtaEl.querySelector('span');
+                if (ctaSpan) ctaSpan.textContent = 'Baca Artikel Kategori ' + kategoriLabel;
+            }
+
+            if (alicePromptEl) {
+                alicePromptEl.textContent = 'Diskusikan hasil BMI ' + bmiFixed + ' ini bersama Alice AI.';
+            }
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const tinggiInput = document.getElementById('tinggi');
+            const beratInput = document.getElementById('berat');
+
+            [tinggiInput, beratInput].forEach(function (input) {
+                if (input) {
+                    input.addEventListener('input', hitungBMI);
+                }
+            });
+        });
     </script>
 @endsection

@@ -2,20 +2,233 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+    font-family: 'Inter';
+    src: url('/fonts/Inter-Variable.ttf') format('truetype');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Tilt Warp';
+    src: url('/fonts/TiltWarp.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
-    --asset-build-version: 1;
-    --aos-distance: 16px;
-    --aos-distance-inline: 14px;
+    --asset-build-version: 2;
+    --aos-distance: 14px;
+    --aos-distance-inline: 12px;
     --aos-easing: cubic-bezier(.22, 1, .36, 1);
+    --helavio-canvas: #F4F8F7;
+    --helavio-surface: #FFFFFF;
+    --helavio-tint: #EDF5F3;
+    --helavio-teal: #0B6357;
+    --helavio-teal-dark: #09544A;
+    --helavio-ink: #0F2623;
+    --helavio-body: #425C57;
+    --helavio-muted: #6E8580;
+    --helavio-line: #DCE8E5;
+}
+
+@layer base {
+    body {
+        position: relative;
+        background-color: var(--helavio-canvas);
+        color: var(--helavio-ink);
+        font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+        overflow-x: clip;
+    }
+
+    main,
+    footer {
+        position: relative;
+        z-index: 1;
+    }
+}
+
+/* Smooth animated green/teal aurora backdrop */
+.helavio-aurora {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.helavio-aurora--pane {
+    position: absolute;
+}
+
+.helavio-aurora span {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(88px);
+    will-change: transform;
+}
+
+.helavio-aurora span:nth-child(1) {
+    top: -14%;
+    left: -8%;
+    width: 52vw;
+    height: 46vh;
+    min-width: 420px;
+    min-height: 320px;
+    background: radial-gradient(circle at 40% 45%, rgba(16, 185, 129, 0.24), rgba(11, 99, 87, 0.08) 65%, transparent 100%);
+    animation: helavioAuroraA 18s ease-in-out infinite alternate;
+}
+
+.helavio-aurora span:nth-child(2) {
+    top: 8%;
+    right: -10%;
+    width: 48vw;
+    height: 52vh;
+    min-width: 400px;
+    min-height: 360px;
+    background: radial-gradient(circle at 55% 45%, rgba(46, 196, 177, 0.22), rgba(20, 184, 138, 0.07) 68%, transparent 100%);
+    animation: helavioAuroraB 24s ease-in-out infinite alternate;
+}
+
+.helavio-aurora span:nth-child(3) {
+    bottom: -16%;
+    left: 24%;
+    width: 56vw;
+    height: 44vh;
+    min-width: 440px;
+    min-height: 320px;
+    background: radial-gradient(circle at 50% 50%, rgba(110, 231, 200, 0.24), rgba(15, 157, 126, 0.06) 70%, transparent 100%);
+    animation: helavioAuroraC 28s ease-in-out infinite alternate;
+}
+
+@keyframes helavioAuroraA {
+    0%   { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+    50%  { transform: translate3d(8vw, 6vh, 0) scale(1.12) rotate(8deg); }
+    100% { transform: translate3d(14vw, -3vh, 0) scale(0.96) rotate(-6deg); }
+}
+
+@keyframes helavioAuroraB {
+    0%   { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+    50%  { transform: translate3d(-9vw, 9vh, 0) scale(1.08) rotate(-10deg); }
+    100% { transform: translate3d(-4vw, -5vh, 0) scale(1.15) rotate(6deg); }
+}
+
+@keyframes helavioAuroraC {
+    0%   { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+    50%  { transform: translate3d(-8vw, -8vh, 0) scale(1.14) rotate(7deg); }
+    100% { transform: translate3d(10vw, -4vh, 0) scale(0.98) rotate(-8deg); }
+}
+
+@layer components {
+    .helavio-card {
+        @apply bg-white rounded-[20px];
+    }
+
+    .helavio-input {
+        @apply w-full rounded-[10px] border border-[#DCE8E5] bg-white px-3.5 py-2.5 text-sm text-[#0F2623] placeholder-[#6E8580] focus:border-[#0B6357] focus:ring-1 focus:ring-[#0B6357] focus:outline-none transition;
+    }
+
+    .helavio-btn-primary {
+        @apply inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#0B6357] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#09544A] transition disabled:opacity-50;
+    }
+
+    .helavio-btn-white {
+        @apply inline-flex items-center justify-center gap-2 rounded-[10px] bg-white px-5 py-2.5 text-sm font-semibold text-[#0B6357] hover:bg-[#EDF5F3] transition;
+    }
+
+    .helavio-btn-subtle {
+        @apply inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#EDF5F3] px-4 py-2.5 text-sm font-semibold text-[#0B6357] hover:bg-[#DCECE8] transition;
+    }
+
+    .helavio-feature-tile {
+        background: linear-gradient(180deg, #F2FBFC 0%, #E3F2F5 100%);
+        @apply flex items-center justify-center rounded-[14px];
+    }
+
+    /* Custom Helavio tooltip above icon buttons (replaces native browser title box) */
+    .helavio-tip {
+        position: relative;
+    }
+
+    .helavio-tip::before,
+    .helavio-tip::after {
+        position: absolute;
+        left: 50%;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 150ms cubic-bezier(.22, 1, .36, 1), transform 150ms cubic-bezier(.22, 1, .36, 1);
+        z-index: 40;
+    }
+
+    .helavio-tip::after {
+        content: attr(data-tip);
+        bottom: calc(100% + 8px);
+        transform: translate(-50%, 4px);
+        background-color: #09544A;
+        color: #FFFFFF;
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        padding: 6px 10px;
+        border-radius: 8px;
+        box-shadow: 0 6px 16px rgba(6, 54, 48, 0.22);
+    }
+
+    .helavio-tip::before {
+        content: "";
+        bottom: calc(100% + 3px);
+        transform: translate(-50%, 4px);
+        border-width: 5px 5px 0 5px;
+        border-style: solid;
+        border-color: #09544A transparent transparent transparent;
+    }
+
+    .helavio-tip:hover::before,
+    .helavio-tip:hover::after,
+    .helavio-tip:focus-visible::before,
+    .helavio-tip:focus-visible::after {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+/* Alice AI animated thinking dots & shimmer bars (matching Figma 2156:620 & Mobile) */
+@keyframes aliceBounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.45; }
+    40% { transform: translateY(-4px); opacity: 1; }
+}
+
+@keyframes aliceShimmer {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
+}
+
+.alice-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background-color: #0B6357;
+    display: inline-block;
+    animation: aliceBounce 1.25s infinite ease-in-out;
+}
+.alice-dot:nth-child(2) { animation-delay: 0.16s; }
+.alice-dot:nth-child(3) { animation-delay: 0.32s; }
+
+.alice-shimmer-bar {
+    height: 10px;
+    border-radius: 6px;
+    background-color: #DCECE8;
+    animation: aliceShimmer 1.4s infinite ease-in-out;
 }
 
 [data-aos] {
     --aos-delay: 0ms;
-    --aos-duration: 820ms;
+    --aos-duration: 700ms;
 }
 
-/* The page templates add .aos-js before the first paint. This prevents the
- * visible-first-paint -> hide -> reveal flash on initial navigation. */
 html.aos-js [data-aos] {
     opacity: 0;
 }
@@ -41,7 +254,6 @@ html.aos-js [data-aos].aos-init.aos-animate {
     will-change: auto;
 }
 
-/* Legacy page-enter hooks now use the centralized scroll controller. */
 .page-enter,
 .page-enter > * {
     animation: none;
@@ -49,7 +261,7 @@ html.aos-js [data-aos].aos-init.aos-animate {
 
 @media (max-width: 767px) {
     :root {
-        --aos-distance: 12px;
+        --aos-distance: 10px;
         --aos-distance-inline: 10px;
     }
 }
@@ -58,23 +270,17 @@ html.aos-js [data-aos].aos-init.aos-animate {
     html {
         scroll-behavior: auto !important;
     }
-
     html.aos-js [data-aos].aos-init,
-    html.aos-js [data-aos].aos-init.aos-animate {
+    html.aos-js [data-aos].aos-init.aos-animate,
+    html.aos-js [data-aos] {
         opacity: 1;
         transform: none;
         transition: none;
         will-change: auto;
     }
-
-    html.aos-js [data-aos] {
-        opacity: 1;
-        transform: none;
-    }
-
-    .page-enter,
-    .page-enter > * {
+    .alice-dot,
+    .alice-shimmer-bar,
+    .helavio-aurora span {
         animation: none !important;
-        transform: none !important;
     }
 }

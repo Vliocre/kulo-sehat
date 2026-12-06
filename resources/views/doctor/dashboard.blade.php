@@ -1,243 +1,289 @@
-    <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="aos-js">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Panel Dokter - Helavio</title>
+@php
+    use App\Models\DoctorWithdrawalRequest;
+    use App\Models\Keluhan;
+    use App\Models\PremiumPayment;
+    use Illuminate\Support\Facades\Auth;
+    use Illuminate\Support\Str;
 
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-        <style>
-            [x-cloak]{display:none!important;}
-        </style>
-    </head>
-    <body class="font-sans antialiased bg-slate-50 min-h-screen relative">
+    $authUser = $user ?? Auth::user();
+    $publicArticles = ($latestPublicArticles ?? $latestArticles ?? collect())->take(3);
+    $totalArticles = $totalArticles ?? 0;
 
-        <x-public-navbar />
+    $pendingKeluhanCount = 0;
+    $activePremiumCount = 0;
+    $availableBalance = 0;
+    $recentComplaints = collect();
 
-       @php
-    use Illuminate\Support\Collection;
+    if ($authUser) {
+        $pendingKeluhanCount = Keluhan::query()
+            ->where(function ($query) use ($authUser) {
+                $query->where(function ($sub) {
+                    $sub->where('jenis', 'gratis')->where('status', 'menunggu');
+                })->orWhere(function ($sub) use ($authUser) {
+                    $sub->where('jenis', 'premium')
+                        ->where('doctor_id', $authUser->id)
+                        ->where('premium_status', 'requested');
+                });
+            })
+            ->count();
 
-    $latestArticles = $latestArticles ?? collect();
-    $totalArticles  = $totalArticles ?? 0;
+        $activePremiumCount = Keluhan::query()
+            ->where('jenis', 'premium')
+            ->where('doctor_id', $authUser->id)
+            ->where('premium_status', 'active')
+            ->count();
 
-    $trustBrands = ['Klinik Mandiri','SehatPlus','Medicare','Wellness Hub','Care+'];
+        $sharePercent = (int) config('premium.doctor_share_percent', 30);
+        $grossRevenue = (int) PremiumPayment::query()
+            ->where('doctor_id', $authUser->id)
+            ->where('status', PremiumPayment::PAID)
+            ->sum('amount');
+        $doctorRevenue = intdiv($grossRevenue * $sharePercent, 100);
+        $reservedWithdrawals = (int) DoctorWithdrawalRequest::query()
+            ->where('doctor_id', $authUser->id)
+            ->whereIn('status', [
+                DoctorWithdrawalRequest::STATUS_PENDING,
+                DoctorWithdrawalRequest::STATUS_APPROVED,
+            ])
+            ->sum('amount');
+        $availableBalance = max(0, $doctorRevenue - $reservedWithdrawals);
+
+        $recentComplaints = Keluhan::with('user:id,name,age')
+            ->where(function ($query) use ($authUser) {
+                $query->where(function ($sub) {
+                    $sub->where('jenis', 'gratis')->where('status', 'menunggu');
+                })->orWhere(function ($sub) use ($authUser) {
+                    $sub->where('jenis', 'premium')
+                        ->where('doctor_id', $authUser->id)
+                        ->whereIn('premium_status', ['requested', 'active']);
+                });
+            })
+            ->latest()
+            ->take(3)
+            ->get();
+    }
 
     $utilities = [
         [
+            'badge' => 'Keuangan',
             'title' => 'Saldo & Penarikan',
-            'desc'  => 'Pantau pendapatan konsultasi, saldo tersedia, rekening, dan pengajuan pembayaran.',
-            'cta'   => 'Buka ringkasan keuangan',
-            'href'  => route('doctor.withdrawals.index')
+            'desc' => 'Pantau pendapatan konsultasi premium dan ajukan pencairan saldo ke rekening Anda.',
+            'href' => route('doctor.withdrawals.index'),
         ],
         [
+            'badge' => 'Edukasi',
             'title' => 'Kelola Artikel',
-            'desc'  => 'Edit, arsipkan, atau publikasikan artikel medis Anda.',
-            'cta'   => 'Buka daftar',
-            'href'  => route('doctor.articles.index')
+            'desc' => 'Sunting draf, perbarui rujukan klinis, dan pantau artikel kesehatan yang telah tayang.',
+            'href' => route('doctor.articles.index'),
         ],
         [
+            'badge' => 'Publikasi',
             'title' => 'Buat Artikel Baru',
-            'desc'  => 'Mulai dari template klinis agar penulisan lebih cepat.',
-            'cta'   => 'Tulis artikel',
-            'href'  => route('doctor.articles.create')
-        ],
-    ];
-
-    $collabs = [
-        [
-            'title' => 'Kolaborasi Klinik',
-            'desc'  => 'Sinkronkan informasi layanan klinik dan jadwal praktik.',
-            'image' => 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=900&q=80'
-        ],
-        [
-            'title' => 'Inisiatif Edukasi',
-            'desc'  => 'Program webinar, bulletin, dan kampanye pencegahan.',
-            'image' => 'https://images.unsplash.com/photo-1505751172876-fa1923c5c528?auto=format&fit=crop&w=900&q=80'
-        ],
-        [
-            'title' => 'Pusat Komunitas',
-            'desc'  => 'Tanggapi pertanyaan pasien dan kumpulkan umpan balik.',
-            'image' => 'https://images.unsplash.com/photo-1582719478248-48cd1f0c1a97?auto=format&fit=crop&w=900&q=80'
+            'desc' => 'Tulis artikel edukasi baru yang terstruktur untuk membantu pemahaman pasien Helavio.',
+            'href' => route('doctor.articles.create'),
         ],
     ];
 @endphp
+<!DOCTYPE html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Panel Dokter · Helavio</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>[x-cloak]{display:none!important;}</style>
+</head>
+<body class="font-sans antialiased bg-[#F4F8F7] text-[#0F2623] min-h-screen flex flex-col">
 
+    <x-public-navbar :show-search="false" />
 
-        <main class="relative overflow-hidden page-enter">
-            <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(16,185,129,0.12),transparent_35%),radial-gradient(circle_at_80%_10%,rgba(74,222,128,0.12),transparent_30%),radial-gradient(circle_at_50%_70%,rgba(52,211,153,0.12),transparent_35%)]"></div>
-
-            {{-- Hero --}}
-            <section data-aos="fade-up" class="relative pt-24 pb-24 lg:pb-28 mt-2 lg:mt-8">
-                <div class="max-w-6xl mx-auto px-6 lg:px-8">
-                    <div class="relative overflow-hidden rounded-[32px] shadow-[0_26px_80px_rgba(15,23,42,0.16)] bg-slate-900 text-white">
-                        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT1VKm9Wd6WasiHVYT4MZP6bGn3fPe-7y3Xng&s" alt="Consultations" class="absolute inset-0 w-full h-full object-cover">
-                        <div class="absolute inset-0 bg-gradient-to-r from-slate-900/90 via-slate-900/70 to-slate-900/30"></div>
-                        <div class="relative px-8 lg:px-12 py-16 lg:py-20 grid lg:grid-cols-2 gap-10 items-center">
-                            <div class="space-y-5">
-                                <p class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 text-xs font-semibold uppercase tracking-[0.2em]">Panel Dokter</p>
-                                <h1 class="text-4xl lg:text-5xl font-bold leading-tight">Kelola Konten Medis dan Edukasi Pasien</h1>
-                                <p class="text-slate-200 text-lg max-w-xl">Publikasikan artikel klinis, pantau performa bacaan, dan siapkan materi konsultasi lebih cepat.</p>
-                                <div class="flex flex-wrap gap-3">
-                                    <a href="{{ route('doctor.articles.index') }}" class="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/30 hover:bg-emerald-400 transition">
-                                        Kelola artikel
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-                                    </a>
-                                    <a href="{{ route('doctor.articles.create') }}" class="inline-flex items-center gap-2 rounded-full bg-white/10 px-5 py-3 text-sm font-semibold text-white ring-1 ring-white/30 hover:ring-white/50 transition">
-                                        Buat artikel baru
-                                    </a>
-                                </div>
-                            </div>
-                            <div class="lg:pl-8">
-                                <div class="bg-white/90 text-slate-900 rounded-[22px] p-6 shadow-xl ring-1 ring-white/50 backdrop-blur">
-                                    <p class="text-xs uppercase tracking-[0.2em] text-emerald-700 font-semibold mb-3">Ringkasan</p>
-                                    <div class="space-y-3 text-sm text-slate-700">
-                                        <div class="flex items-center justify-between">
-                                            <span>Total artikel</span>
-                                            <span class="font-semibold text-emerald-700">{{ $totalArticles ?? '-' }}</span>
-                                        </div>
-                                        <div class="flex items-center justify-between">
-                                            <span>Artikel terbaru</span>
-                                            <span class="font-semibold text-emerald-700">{{ $latestArticles->count() ?? 0 }}</span>
-                                        </div>
-                                    </div>
-                                    <div class="mt-5 flex flex-wrap gap-3">
-                                        <a href="{{ route('doctor.articles.index') }}" class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700">
-                                            Buka manajemen artikel
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {{-- Utilities --}}
-            <section data-aos="fade-up" data-aos-delay="100" class="max-w-6xl mx-auto px-6 lg:px-8 mt-10 lg:mt-1">
-                <div class="grid lg:grid-cols-2 gap-6">
-                    @foreach ($utilities as $tool)
-                        <div class="bg-white rounded-[22px] shadow-[0_18px_40px_rgba(0,0,0,0.08)] ring-1 ring-slate-100 p-6 flex flex-col gap-3">
-                            <p class="text-xs uppercase tracking-[0.2em] text-emerald-700 font-semibold">Alat Dokter</p>
-                            <h3 class="text-xl font-bold text-slate-900">{{ $tool['title'] }}</h3>
-                            <p class="text-sm text-slate-600">{{ $tool['desc'] }}</p>
-                            <a href="{{ $tool['href'] }}" class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700">
-                                {{ $tool['cta'] }}
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-                            </a>
-                        </div>
-                    @endforeach
-                </div>
-            </section>
-
-            {{-- Latest public articles --}}
-            <section data-aos="fade-up" data-aos-delay="160" id="artikel" class="max-w-6xl mx-auto px-6 lg:px-8 mt-16">
-                <div class="text-center space-y-2">
-                    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Artikel Publik Terbaru</p>
-                    <h2 class="text-3xl font-bold text-slate-900">Referensi terbaru untuk pasien</h2>
-                    <p class="text-slate-600 max-w-2xl mx-auto">Gunakan artikel publik sebagai referensi sebelum menulis atau memperbarui konten klinis.</p>
-                </div>
-                <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    @forelse ($latestArticles as $article)
-                        <article class="rounded-3xl bg-white shadow-[0_18px_40px_rgba(0,0,0,0.08)] ring-1 ring-slate-100 overflow-hidden group">
-                            <a href="{{ route('articles.public.show', $article->slug) }}" class="block relative h-44 overflow-hidden">
-                                <img src="{{ asset('storage/' . $article->image) }}" alt="{{ $article->title }}" class="w-full h-full object-cover transition duration-500 group-hover:scale-105">
-                            </a>
-                            <div class="p-5 space-y-2">
-                                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold uppercase tracking-wide">
-                                    {{ $article->category->name ?? 'Artikel' }}
-                                </div>
-                                <h3 class="text-lg font-semibold text-slate-900">
-                                    <a href="{{ route('articles.public.show', $article->slug) }}" class="hover:text-emerald-700 transition">{{ $article->title }}</a>
-                                </h3>
-                                <p class="text-sm text-slate-600">{{ Str::limit(strip_tags($article->content), 140) }}</p>
-                                <div class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 mt-2">
-                                    Baca artikel
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
-                                </div>
-                            </div>
-                        </article>
-                    @empty
-                        <div class="col-span-3 text-center text-slate-500 py-10">Belum ada artikel publik.</div>
-                    @endforelse
-                </div>
-            </section>
-
-            {{-- CTA --}}
-            <section data-aos="fade-up" data-aos-delay="220" class="max-w-6xl mx-auto px-6 lg:px-8 mt-16 mb-16">
-                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-slate-900 via-emerald-700 to-emerald-500 text-white shadow-[0_26px_70px_rgba(15,23,42,0.18)]">
-                    <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_30%,rgba(255,255,255,0.08),transparent_35%)]"></div>
-                    <div class="relative p-8 lg:p-12 grid lg:grid-cols-2 gap-6 items-center">
-                        <div class="space-y-3">
-                            <p class="text-xs uppercase tracking-[0.25em] text-emerald-100 font-semibold">Optimalkan praktik</p>
-                            <h3 class="text-3xl font-bold">Master Your Wellness, Live Fully</h3>
-                            <p class="text-white/90">Rapikan konten, siapkan materi konsultasi, dan bagikan edukasi yang konsisten untuk pasien.</p>
-                        </div>
-                        <div class="flex flex-wrap gap-3 justify-start lg:justify-end">
-                            <a href="{{ route('doctor.articles.index') }}" class="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-emerald-700 shadow-lg shadow-emerald-500/30 hover:bg-emerald-50 transition">
-                                Kelola artikel
-                            </a>
-                            <a href="{{ route('doctor.articles.create') }}" class="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/40 hover:bg-emerald-400 transition">
-                                Tulis artikel baru
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </section>
-        </main>
-
-        <footer class="relative mt-16 bg-slate-900 text-slate-100">
-            <div class="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(16,185,129,0.08),transparent_35%),radial-gradient(circle_at_80%_10%,rgba(74,222,128,0.08),transparent_35%)]"></div>
-            <div class="relative max-w-6xl mx-auto px-6 lg:px-8 pt-14 pb-10 grid grid-cols-1 md:grid-cols-4 gap-10">
-                <div class="space-y-3">
-                    <div class="text-2xl font-bold text-white">Kulo<span class="text-emerald-300">Sehat.</span></div>
-                    <p class="text-sm text-slate-200">Informasi kesehatan ringkas dan terpercaya untuk setiap tahap usia.</p>
-                    <div class="flex flex-wrap gap-2">
-                        <span class="px-3 py-1 rounded-full bg-white/10 text-emerald-100 text-xs font-semibold">Bayi</span>
-                        <span class="px-3 py-1 rounded-full bg-white/10 text-emerald-100 text-xs font-semibold">Remaja</span>
-                        <span class="px-3 py-1 rounded-full bg-white/10 text-emerald-100 text-xs font-semibold">Dewasa</span>
-                        <span class="px-3 py-1 rounded-full bg-white/10 text-emerald-100 text-xs font-semibold">Lansia</span>
-                    </div>
-                </div>
-
+    <main class="flex-1 w-full max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-0 py-8 space-y-8">
+        {{-- Solid #0B6357 Doctor Hero --}}
+        <section class="rounded-[24px] bg-[#0B6357] p-7 sm:p-10 text-white">
+            <div class="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 items-center">
                 <div>
-                    <h4 class="text-sm font-bold text-white mb-3 uppercase tracking-wide">Bantuan</h4>
-                    <ul class="space-y-2 text-sm text-slate-200">
-                        <li><a href="#" class="hover:text-emerald-200">Pusat Bantuan</a></li>
-                        <li><a href="#" class="hover:text-emerald-200">Syarat & Ketentuan</a></li>
-                        <li><a href="#" class="hover:text-emerald-200">Kebijakan Privasi</a></li>
-                    </ul>
+                    <span class="inline-flex items-center rounded-full bg-[#09544A] px-3.5 py-1.5 text-[12px] font-semibold text-white">
+                        Panel Dokter
+                    </span>
+                    <h1 class="mt-4 text-[30px] sm:text-[36px] font-bold leading-[1.18] tracking-tight text-white">
+                        Kelola Konten Medis dan Edukasi Pasien
+                    </h1>
+                    <p class="mt-3 max-w-lg text-[15px] leading-relaxed text-white/85">
+                        Pantau antrean keluhan pasien, tangani konsultasi premium, dan terbitkan artikel medis terpercaya.
+                    </p>
+                    <div class="mt-6 flex flex-wrap items-center gap-3">
+                        <a href="{{ route('doctor.articles.index') }}"
+                           class="inline-flex items-center justify-center rounded-[10px] bg-white px-5 py-2.5 text-[13.5px] font-semibold text-[#0B6357] hover:bg-[#EDF5F3] transition">
+                            Kelola Artikel
+                        </a>
+                        <a href="{{ route('doctor.articles.create') }}"
+                           class="inline-flex items-center justify-center rounded-[10px] bg-[#09544A] px-5 py-2.5 text-[13.5px] font-semibold text-white hover:bg-[#07423A] transition">
+                            Buat Artikel Baru
+                        </a>
+                    </div>
                 </div>
 
-                <div>
-                    <h4 class="text-sm font-bold text-white mb-3 uppercase tracking-wide">Helavio</h4>
-                    <ul class="space-y-2 text-sm text-slate-200">
-                        <li><a href="#" class="hover:text-emerald-200">Tentang Kami</a></li>
-                        <li><a href="#" class="hover:text-emerald-200">Artikel Terbaru</a></li>
-                        <li><a href="#" class="hover:text-emerald-200">Tim Medis</a></li>
-                        <li><a href="#" class="hover:text-emerald-200">Kontak</a></li>
-                    </ul>
-                </div>
-
-                <div class="space-y-2 text-sm text-slate-200">
-                    <h4 class="text-sm font-bold text-white mb-3 uppercase tracking-wide">Kontak</h4>
-                    <p>help@kulosehat.com</p>
-                    <p>021-5095-9900</p>
-                    <div class="flex gap-3 pt-2">
-                        <span class="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-emerald-200 text-xs font-semibold">IG</span>
-                        <span class="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-emerald-200 text-xs font-semibold">YT</span>
-                        <span class="h-8 w-8 rounded-full bg-white/10 flex items-center justify-center text-emerald-200 text-xs font-semibold">FB</span>
+                {{-- Flat White Practice Summary Card --}}
+                <div class="rounded-[20px] bg-white p-6 text-[#0F2623]">
+                    <h2 class="text-[15px] font-bold text-[#0F2623]">Ringkasan Praktik Hari Ini</h2>
+                    <div class="mt-4 grid grid-cols-2 gap-3">
+                        <div class="rounded-[14px] bg-[#F4F8F7] p-4">
+                            <p class="text-[12px] font-medium text-[#6E8580]">Total Artikel</p>
+                            <p class="mt-1.5 text-[22px] font-bold leading-tight text-[#0F2623]">{{ $totalArticles }}</p>
+                        </div>
+                        <div class="rounded-[14px] bg-[#F4F8F7] p-4">
+                            <p class="text-[12px] font-medium text-[#6E8580]">Keluhan Menunggu</p>
+                            <p class="mt-1.5 text-[22px] font-bold leading-tight text-[#D97706]">{{ $pendingKeluhanCount }}</p>
+                        </div>
+                        <div class="rounded-[14px] bg-[#F4F8F7] p-4">
+                            <p class="text-[12px] font-medium text-[#6E8580]">Chat Premium Aktif</p>
+                            <p class="mt-1.5 text-[22px] font-bold leading-tight text-[#0B6357]">{{ $activePremiumCount }}</p>
+                        </div>
+                        <div class="rounded-[14px] bg-[#F4F8F7] p-4">
+                            <p class="text-[12px] font-medium text-[#6E8580]">Saldo Tersedia</p>
+                            <p class="mt-1.5 text-[18px] sm:text-[20px] font-bold leading-tight text-[#0F2623] truncate">
+                                Rp{{ number_format($availableBalance, 0, ',', '.') }}
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="relative border-t border-white/10">
-                <div class="max-w-6xl mx-auto px-6 lg:px-8 py-4 text-xs text-slate-300 flex flex-col sm:flex-row justify-between gap-2">
-                    <span>Ac {{ date('Y') }} Helavio. All rights reserved.</span>
-                    <span class="text-emerald-200 font-semibold">Keamanan & Privasi</span>
-                </div>
-            </div>
-        </footer>
+        </section>
 
-        <x-ai-orb />
-    </body>
-    </html>
+        {{-- Alat Dokter --}}
+        <section>
+            <h2 class="text-[18px] font-bold text-[#0F2623] mb-4">Alat Dokter</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                @foreach ($utilities as $tool)
+                    <a href="{{ $tool['href'] }}"
+                       class="group block rounded-[20px] bg-white p-6 transition hover:bg-[#FAFDFC]">
+                        <span class="inline-flex rounded-full bg-[#EDF5F3] px-3 py-1 text-[11.5px] font-semibold text-[#0B6357]">
+                            {{ $tool['badge'] }}
+                        </span>
+                        <h3 class="mt-3 text-[16px] font-bold text-[#0F2623] group-hover:text-[#0B6357] transition">
+                            {{ $tool['title'] }} &rarr;
+                        </h3>
+                        <p class="mt-2 text-[13.5px] leading-relaxed text-[#425C57]">
+                            {{ $tool['desc'] }}
+                        </p>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+
+        {{-- Antrean Keluhan Terbaru --}}
+        <section class="rounded-[20px] bg-white p-6 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3">
+                <h2 class="text-[18px] font-bold text-[#0F2623]">Antrean Keluhan Terbaru</h2>
+                <a href="{{ route('dokter.keluhan') }}"
+                   class="text-[13px] font-semibold text-[#0B6357] hover:text-[#09544A] transition">
+                    Lihat Semua Keluhan &rarr;
+                </a>
+            </div>
+
+            <div class="divide-y divide-[#DCE8E5]">
+                @forelse ($recentComplaints as $item)
+                    <div class="py-4 first:pt-2 last:pb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="min-w-0">
+                            <p class="text-[14px] font-bold text-[#0F2623]">
+                                {{ $item->user?->name ?? 'Pasien' }}@if($item->user?->age) &middot; {{ $item->user->age }} th @endif
+                            </p>
+                            <p class="mt-1 text-[13.5px] text-[#425C57] truncate">
+                                {{ Str::limit($item->judul ?: $item->isi, 110) }}
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            @if ($item->isPremium())
+                                <span class="inline-flex rounded-full bg-[#EDF5F3] px-3 py-1 text-[12px] font-semibold text-[#0B6357]">
+                                    Premium
+                                </span>
+                                @if ($item->premium_status === 'requested')
+                                    <form method="POST" action="{{ route('dokter.keluhan-premium.accept', $item) }}">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit"
+                                                class="inline-flex items-center justify-center rounded-[10px] bg-[#0B6357] px-4 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#09544A] transition">
+                                            Terima
+                                        </button>
+                                    </form>
+                                @else
+                                    <a href="{{ route('dokter.premium.show', $item) }}"
+                                       class="inline-flex items-center justify-center rounded-[10px] bg-[#ECFDF3] px-4 py-1.5 text-[12.5px] font-semibold text-[#15803D] hover:bg-[#DCFCE7] transition">
+                                        Aktif
+                                    </a>
+                                @endif
+                            @else
+                                <span class="inline-flex rounded-full bg-[#F4F8F7] px-3 py-1 text-[12px] font-semibold text-[#425C57]">
+                                    Reguler
+                                </span>
+                                <a href="{{ route('dokter.keluhan') }}"
+                                   class="inline-flex items-center justify-center rounded-[10px] bg-[#EDF5F3] px-4 py-1.5 text-[12.5px] font-semibold text-[#0B6357] hover:bg-[#DCECE8] transition">
+                                    Jawab
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                @empty
+                    <div class="py-8 text-center text-[13.5px] text-[#6E8580]">
+                        Belum ada antrean keluhan pasien saat ini.
+                    </div>
+                @endforelse
+            </div>
+        </section>
+
+        {{-- Artikel Publik Terbaru --}}
+        <section id="artikel">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-[18px] font-bold text-[#0F2623]">Artikel Publik Terbaru</h2>
+                <a href="{{ route('doctor.articles.index') }}"
+                   class="text-[13px] font-semibold text-[#0B6357] hover:text-[#09544A] transition">
+                    Kelola Semua Artikel &rarr;
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                @forelse ($publicArticles as $article)
+                    @php
+                        $readMinutes = max(1, (int) ceil(str_word_count(strip_tags((string) $article->content)) / 200));
+                    @endphp
+                    <article class="rounded-[20px] bg-white overflow-hidden flex flex-col">
+                        <a href="{{ route('articles.public.show', $article->slug) }}"
+                           class="block h-[160px] bg-[#E8F1EE] overflow-hidden">
+                            @if ($article->image)
+                                <img src="{{ asset('storage/' . $article->image) }}"
+                                     alt="{{ $article->title }}"
+                                     class="w-full h-full object-cover">
+                            @endif
+                        </a>
+                        <div class="p-5 flex-1 flex flex-col">
+                            <span class="inline-flex w-fit rounded-full bg-[#EDF5F3] px-3 py-1 text-[11.5px] font-semibold text-[#0B6357]">
+                                {{ $article->category->name ?? 'Artikel' }}
+                            </span>
+                            <h3 class="mt-3 text-[16px] font-bold leading-snug text-[#0F2623]">
+                                <a href="{{ route('articles.public.show', $article->slug) }}"
+                                   class="hover:text-[#0B6357] transition">
+                                    {{ $article->title }}
+                                </a>
+                            </h3>
+                            <p class="mt-2 text-[13.5px] leading-relaxed text-[#425C57] flex-1">
+                                {{ Str::limit(strip_tags((string) $article->content), 115) }}
+                            </p>
+                            <p class="mt-4 text-[12px] text-[#6E8580]">
+                                {{ $article->author?->name ?? 'Tim Medis Helavio' }} &middot; {{ $readMinutes }} menit baca &middot; {{ $article->created_at?->translatedFormat('d M') }}
+                            </p>
+                        </div>
+                    </article>
+                @empty
+                    <div class="col-span-full rounded-[20px] bg-white p-10 text-center text-[13.5px] text-[#6E8580]">
+                        Belum ada artikel publik.
+                    </div>
+                @endforelse
+            </div>
+        </section>
+    </main>
+
+    <x-site-footer />
+
+</body>
+</html>

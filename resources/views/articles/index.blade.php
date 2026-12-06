@@ -3,123 +3,241 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Artikel - Helavio</title>
+    <title>Artikel Kesehatan - Helavio</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
     <style>
-        [x-cloak] {
-            display: none !important;
-        }
-
-        .page-bg {
-            background-color: #f5faf7;
-            background-image:
-                radial-gradient(18% 24% at 15% 18%, rgba(52, 211, 153, 0.08), transparent 50%),
-                radial-gradient(22% 26% at 82% 10%, rgba(34, 197, 94, 0.07), transparent 48%),
-                linear-gradient(135deg, #f9fdfb 0%, #edf6f1 45%, #e9f3ef 100%);
-        }
+        [x-cloak] { display: none !important; }
     </style>
 </head>
-<body class="page-bg font-sans text-gray-900 antialiased min-h-screen">
+<body class="bg-[#F4F8F7] text-[#0F2623] font-sans antialiased min-h-screen flex flex-col">
 
     <x-public-navbar />
 
-    <main class="pt-32 pb-20">
-        <div class="max-w-6xl mx-auto px-6 lg:px-8">
-            <div class="flex items-center justify-between gap-4">
-                <div>
-                    <p data-aos="fade-up" data-aos-delay="20" class="text-sm uppercase tracking-[0.35em] text-gray-400 font-semibold">Kumpulan Artikel</p>
-                    <h1 data-aos="fade-up" data-aos-delay="80" class="text-3xl font-bold text-gray-900 mt-2">Artikel Gaya Hidup Sehat</h1>
-                    <p data-aos="fade-up" data-aos-delay="140" class="mt-3 max-w-3xl text-sm text-gray-600">
-                        Pilih artikel sesuai hasil BMI Anda: kurus, ideal, gemuk, atau obesitas.
-                    </p>
-                </div>
-            </div>
+    @php
+        $showFeaturedLead = $articles->currentPage() === 1 && empty($search) && $articles->isNotEmpty();
+        $leadArticle = $showFeaturedLead ? $articles->first() : null;
+        $gridArticles = $showFeaturedLead ? $articles->slice(1) : $articles;
 
-            @if ($fromCalculator && $selectedCategory)
-                <div data-aos="fade-up" data-aos-delay="180" class="mt-6 rounded-[28px] border border-emerald-100 bg-gradient-to-r from-emerald-50 to-lime-50 px-6 py-5">
-                    <p class="text-xs font-semibold uppercase tracking-[0.25em] text-emerald-700">Rekomendasi Dari Kalkulator BMI</p>
-                    <h2 class="mt-2 text-xl font-bold text-slate-900">Mulai dari artikel kategori {{ $selectedCategory->name }}</h2>
-                    <p class="mt-2 text-sm text-slate-600">
-                        Hasil BMI Anda mengarah ke kategori ini. Baca artikel yang paling relevan untuk kondisi Anda sekarang.
-                    </p>
-                </div>
-            @endif
+        $estimateMinutes = static function (?string $html): int {
+            $words = str_word_count(trim(strip_tags((string) $html)));
+            return max(1, (int) ceil($words / 200));
+        };
+    @endphp
 
-            <div data-aos="fade-up" data-aos-delay="200" class="mt-8 flex flex-wrap gap-3">
-                <a href="{{ route('articles.public.index', array_filter(['search' => $search], fn ($value) => !is_null($value) && $value !== '')) }}"
-                   class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ $selectedCategory ? 'bg-white text-gray-700 ring-1 ring-gray-200 hover:ring-emerald-200' : 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/20' }}">
-                    Semua
-                </a>
-                @foreach ($bmiCategories as $category)
-                    <a href="{{ route('articles.public.index', array_filter(['category' => $category->slug, 'search' => $search], fn ($value) => !is_null($value) && $value !== '')) }}"
-                       class="inline-flex items-center rounded-full px-4 py-2 text-sm font-semibold transition {{ optional($selectedCategory)->id === $category->id ? 'bg-emerald-600 text-white shadow-lg shadow-emerald-500/20' : 'bg-white text-gray-700 ring-1 ring-gray-200 hover:text-emerald-700 hover:ring-emerald-200' }}">
-                        {{ $category->name }}
+    <main class="flex-1 py-8 pb-16">
+        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-0">
+
+            {{-- Page Title --}}
+            <section>
+                <h1 class="text-2xl sm:text-[28px] font-bold tracking-tight text-[#0F2623]">
+                    Artikel Kesehatan
+                </h1>
+                <p class="mt-1.5 text-sm text-[#6E8580]">
+                    Bacaan kesehatan tepercaya yang ditinjau tim medis Helavio
+                </p>
+
+                {{-- Flash Notification --}}
+                @if (session('success'))
+                    <div class="mt-4 rounded-[14px] bg-[#ECFDF3] px-4 py-3 text-sm font-medium text-[#15803D]">
+                        {{ session('success') }}
+                    </div>
+                @endif
+
+                {{-- BMI Calculator Recommendation Banner --}}
+                @if ($fromCalculator && $selectedCategory)
+                    <div class="mt-5 rounded-[20px] bg-[#EDF5F3] px-6 py-5">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-[#0B6357]">
+                            Rekomendasi Dari Kalkulator BMI
+                        </p>
+                        <h2 class="mt-1.5 text-lg font-bold text-[#0F2623]">
+                            Mulai dari artikel kategori {{ $selectedCategory->name }}
+                        </h2>
+                        <p class="mt-1 text-sm text-[#425C57]">
+                            Hasil BMI Anda mengarah ke kategori ini. Baca artikel yang paling relevan untuk kondisi Anda sekarang.
+                        </p>
+                    </div>
+                @endif
+
+                {{-- Category Filter Pills --}}
+                <div class="mt-5 flex flex-wrap items-center gap-2.5">
+                    <a href="{{ route('articles.public.index', array_filter(['search' => $search], fn ($value) => !is_null($value) && $value !== '')) }}"
+                       class="inline-flex items-center rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold transition {{ $selectedCategory ? 'bg-white text-[#425C57] hover:text-[#0B6357]' : 'bg-[#0B6357] text-white' }}">
+                        Semua
                     </a>
-                @endforeach
-            </div>
-
-            @if (!empty($search))
-                <div data-aos="fade-up" data-aos-delay="240" class="mt-4 text-sm text-gray-600">
-                    Menampilkan hasil untuk: <span class="font-semibold text-gray-900">"{{ $search }}"</span>
+                    @foreach ($bmiCategories as $category)
+                        <a href="{{ route('articles.public.index', array_filter(['category' => $category->slug, 'search' => $search], fn ($value) => !is_null($value) && $value !== '')) }}"
+                           class="inline-flex items-center rounded-full px-4 py-2 text-xs sm:text-[13px] font-semibold transition {{ optional($selectedCategory)->id === $category->id ? 'bg-[#0B6357] text-white' : 'bg-white text-[#425C57] hover:text-[#0B6357]' }}">
+                            {{ $category->name }}
+                        </a>
+                    @endforeach
+                    @auth
+                        <a href="{{ route('profile.saved-articles') }}"
+                           class="inline-flex items-center rounded-full bg-white px-4 py-2 text-xs sm:text-[13px] font-semibold text-[#425C57] hover:text-[#0B6357] transition">
+                            Tersimpan
+                        </a>
+                    @endauth
                 </div>
-            @endif
 
-            @if ($selectedCategory)
-                <div data-aos="fade-up" data-aos-delay="240" class="mt-2 flex items-center gap-2 text-sm text-gray-600">
-                    <span>Filter kategori:</span>
-                    <span class="font-semibold text-gray-900">{{ $selectedCategory->name }}</span>
-                    <a href="{{ route('articles.public.index', array_filter(['search' => $search], fn ($value) => !is_null($value) && $value !== '')) }}" class="text-green-600 hover:text-green-700 text-xs font-semibold uppercase tracking-wide">Hapus Filter</a>
-                </div>
-            @endif
-
-            <div class="mt-10 grid gap-8 md:grid-cols-2">
-                @forelse ($articles as $article)
-                    <article data-aos="fade-up" data-aos-delay="{{ min($loop->index * 70, 280) }}" class="bg-white rounded-[28px] shadow-[0_20px_40px_rgba(15,118,110,0.1)] overflow-hidden flex flex-col">
-                        @if ($article->image)
-                            <img src="{{ asset('storage/' . $article->image) }}" alt="{{ $article->title }}" class="h-56 w-full object-cover">
+                {{-- Active Search / Category Summary --}}
+                @if (!empty($search) || $selectedCategory)
+                    <div class="mt-4 flex flex-wrap items-center gap-3 text-xs text-[#6E8580]">
+                        @if (!empty($search))
+                            <span>
+                                Menampilkan hasil untuk:
+                                <strong class="font-semibold text-[#0F2623]">"{{ $search }}"</strong>
+                            </span>
                         @endif
-                        <div class="p-6 flex flex-col flex-1">
-                            <p class="text-xs uppercase tracking-widest text-green-600 font-semibold">
-                                {{ optional($article->category)->name ?? 'Kesehatan' }}
-                            </p>
-                            <h2 class="mt-2 text-xl font-semibold text-gray-900 leading-snug">
-                                <a href="{{ route('articles.public.show', $article->slug) }}" class="hover:text-green-600 transition">
-                                    {{ $article->title }}
+                        @if ($selectedCategory)
+                            <span>
+                                Kategori:
+                                <strong class="font-semibold text-[#0F2623]">{{ $selectedCategory->name }}</strong>
+                            </span>
+                        @endif
+                        <a href="{{ route('articles.public.index') }}"
+                           class="font-semibold text-[#0B6357] hover:text-[#09544A] transition">
+                            Hapus Filter
+                        </a>
+                    </div>
+                @endif
+            </section>
+
+            {{-- Featured Horizontal Lead Card (Page 1 without search) --}}
+            @if ($leadArticle)
+                @php $leadMinutes = $estimateMinutes($leadArticle->content); @endphp
+                <section class="mt-6">
+                    <article class="rounded-[24px] bg-white overflow-hidden grid md:grid-cols-[0.95fr_1.05fr]">
+                        <a href="{{ route('articles.public.show', $leadArticle->slug) }}"
+                           class="relative block min-h-[240px] md:min-h-[300px] bg-[#E5EFEA] overflow-hidden">
+                            <span class="absolute left-4 top-4 z-10 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#0B6357]">
+                                Artikel Pilihan
+                            </span>
+                            @if ($leadArticle->image)
+                                <img
+                                    src="{{ asset('storage/' . $leadArticle->image) }}"
+                                    alt="{{ $leadArticle->title }}"
+                                    class="h-full w-full object-cover"
+                                >
+                            @endif
+                        </a>
+
+                        <div class="p-6 sm:p-8 lg:p-9 flex flex-col justify-center">
+                            <div class="flex flex-wrap items-center gap-2 text-xs text-[#6E8580]">
+                                <span class="rounded-full bg-[#EDF5F3] px-3 py-1 text-[11px] font-semibold text-[#0B6357]">
+                                    {{ optional($leadArticle->category)->name ?? 'Kesehatan' }}
+                                </span>
+                                <span>&middot; {{ $leadMinutes }} menit baca</span>
+                            </div>
+
+                            <h2 class="mt-3.5 text-xl sm:text-2xl font-bold leading-snug text-[#0F2623]">
+                                <a href="{{ route('articles.public.show', $leadArticle->slug) }}" class="hover:text-[#0B6357] transition">
+                                    {{ $leadArticle->title }}
                                 </a>
                             </h2>
-                            <p class="mt-3 text-sm text-gray-600 line-clamp-3">
-                                {{ \Illuminate\Support\Str::limit(strip_tags($article->content), 150) }}
+
+                            <p class="mt-3 text-sm leading-relaxed text-[#425C57] line-clamp-3">
+                                {{ \Illuminate\Support\Str::limit(strip_tags($leadArticle->content), 190) }}
                             </p>
-                            @if ($article->category)
-                                <div class="mt-4">
-                                    <a href="{{ route('articles.public.index', ['category' => $article->category->slug]) }}"
-                                       class="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100">
-                                        Kategori {{ $article->category->name }}
-                                    </a>
-                                </div>
-                            @endif
-                            <div class="mt-6 flex items-center justify-between text-sm text-gray-500">
-                                <span>{{ $article->created_at->isoFormat('D MMM YYYY') }}</span>
-                                <a href="{{ route('articles.public.show', $article->slug) }}" class="text-green-600 font-semibold hover:text-green-700">
-                                    Baca Selengkapnya ->
+
+                            <p class="mt-3.5 text-xs text-[#6E8580]">
+                                Ditinjau oleh {{ $leadArticle->author->name ?? 'Tim Medis Helavio' }} &middot; {{ $leadArticle->created_at->isoFormat('D MMM YYYY') }}
+                            </p>
+
+                            <div class="mt-6 flex flex-wrap items-center gap-3">
+                                <a href="{{ route('articles.public.show', $leadArticle->slug) }}"
+                                   class="inline-flex items-center justify-center rounded-[10px] bg-[#0B6357] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#09544A] transition">
+                                    Baca Artikel
                                 </a>
+                                @auth
+                                    <form method="POST" action="{{ route('articles.bookmark', $leadArticle->slug) }}">
+                                        @csrf
+                                        <button type="submit"
+                                                class="inline-flex items-center justify-center rounded-[10px] bg-[#EDF5F3] px-5 py-2.5 text-sm font-semibold text-[#0B6357] hover:bg-[#DCECE8] transition">
+                                            Simpan
+                                        </button>
+                                    </form>
+                                @endauth
                             </div>
                         </div>
                     </article>
-                @empty
-                    <div class="col-span-full text-center py-20 text-gray-500">
-                        Belum ada artikel yang tersedia untuk kategori ini.
-                    </div>
-                @endforelse
-            </div>
+                </section>
+            @endif
 
-            <div class="mt-10">
-                {{ $articles->appends(request()->only('search', 'category', 'from'))->links() }}
-            </div>
+            {{-- 3-Column Flat White Article Grid --}}
+            <section class="mt-6">
+                @if ($gridArticles->isNotEmpty())
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        @foreach ($gridArticles as $article)
+                            @php $readMinutes = $estimateMinutes($article->content); @endphp
+                            <article class="rounded-[20px] bg-white overflow-hidden flex flex-col">
+                                <a href="{{ route('articles.public.show', $article->slug) }}"
+                                   class="block h-[168px] bg-[#E5EFEA] overflow-hidden">
+                                    @if ($article->image)
+                                        <img
+                                            src="{{ asset('storage/' . $article->image) }}"
+                                            alt="{{ $article->title }}"
+                                            loading="lazy"
+                                            class="h-full w-full object-cover"
+                                        >
+                                    @endif
+                                </a>
+
+                                <div class="p-5 flex flex-col flex-1">
+                                    <p class="text-[11px] font-bold uppercase tracking-wider text-[#0B6357]">
+                                        {{ optional($article->category)->name ?? 'Kesehatan' }}
+                                    </p>
+
+                                    <h3 class="mt-2 text-base font-bold leading-snug text-[#0F2623]">
+                                        <a href="{{ route('articles.public.show', $article->slug) }}" class="hover:text-[#0B6357] transition">
+                                            {{ $article->title }}
+                                        </a>
+                                    </h3>
+
+                                    <p class="mt-2 text-xs leading-relaxed text-[#425C57] line-clamp-3">
+                                        {{ \Illuminate\Support\Str::limit(strip_tags($article->content), 130) }}
+                                    </p>
+
+                                    <div class="mt-auto pt-4 flex items-center justify-between gap-2 text-xs">
+                                        <span class="font-semibold text-[#0B6357]">
+                                            {{ $readMinutes }} menit baca
+                                            <span class="font-normal text-[#6E8580]">&middot; {{ $article->created_at->isoFormat('D MMM YYYY') }}</span>
+                                        </span>
+                                        <a href="{{ route('articles.public.show', $article->slug) }}"
+                                           class="inline-flex items-center gap-1 font-semibold text-[#0B6357] hover:text-[#09544A] transition shrink-0">
+                                            Baca
+                                            <span aria-hidden="true">&rarr;</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                @elseif (!$leadArticle)
+                    <div class="rounded-[20px] bg-white px-6 py-16 text-center">
+                        <p class="text-base font-bold text-[#0F2623]">Belum ada artikel ditemukan</p>
+                        <p class="mt-1.5 text-sm text-[#6E8580]">
+                            Belum ada artikel yang tersedia untuk kategori atau kata kunci ini.
+                        </p>
+                        <a href="{{ route('articles.public.index') }}"
+                           class="mt-5 inline-flex items-center justify-center rounded-[10px] bg-[#0B6357] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#09544A] transition">
+                            Lihat Semua Artikel
+                        </a>
+                    </div>
+                @endif
+            </section>
+
+            {{-- Pagination --}}
+            @if ($articles->hasPages())
+                <div class="mt-10">
+                    {{ $articles->appends(request()->only('search', 'category', 'from'))->links() }}
+                </div>
+            @endif
+
         </div>
     </main>
 
+    <x-site-footer />
+
+    <x-ai-orb />
 </body>
 </html>

@@ -1,1 +1,1 @@
-{{-- @include('doctor.keluhan') --}}
+@include('doctor.keluhan')
