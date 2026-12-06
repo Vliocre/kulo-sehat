@@ -59,6 +59,16 @@ jobs:
             fi
 
             php artisan migrate --force
+            if [ -L public/storage ] && [ ! -e public/storage ]; then
+              rm -f public/storage
+            fi
+            if [ ! -e public/storage ]; then
+              php artisan storage:link
+            fi
+            php artisan db:seed --class=AdminUserSeeder --force
+            php artisan db:seed --class=CategorySeeder --force
+            php artisan db:seed --class=TopicGuideSeeder --force
+            php artisan db:seed --class=HealthNewsSeeder --force
             php artisan optimize:clear
             php artisan optimize
 

@@ -24,12 +24,19 @@
             ? route('login')
             : ($isDoctor ? route('doctor.dashboard') : ($isAdmin ? route('admin.dashboard') : route('doctors.index')));
 
+        $fallbackArticleImages = [
+            asset('images/articles/nutrisi-seimbang.jpg'),
+            asset('images/articles/konsultasi-dokter.jpg'),
+            asset('images/articles/kesehatan-keluarga.jpg'),
+        ];
+
         $fallbackArticles = [
             [
                 'category' => 'NUTRISI & GAYA HIDUP',
                 'title' => 'Mengatur Pola Makan Seimbang untuk Menjaga Berat Ideal',
                 'author' => 'dr. Nadia Larasati',
                 'read_time' => '5 menit baca',
+                'image' => $fallbackArticleImages[0],
                 'url' => route('articles.public.index'),
             ],
             [
@@ -37,6 +44,7 @@
                 'title' => 'Kapan Ruam Kulit Perlu Diperiksa Langsung oleh Dokter',
                 'author' => 'dr. Dimas Pratama, Sp.KK',
                 'read_time' => '4 menit baca',
+                'image' => $fallbackArticleImages[1],
                 'url' => route('articles.public.index'),
             ],
             [
@@ -44,6 +52,7 @@
                 'title' => 'Tanda Bahaya Demam pada Anak yang Perlu Diwaspadai',
                 'author' => 'dr. Rina Wijaya, Sp.A',
                 'read_time' => '6 menit baca',
+                'image' => $fallbackArticleImages[2],
                 'url' => route('articles.public.index'),
             ],
         ];
@@ -263,11 +272,10 @@
                                class="bg-white rounded-[20px] p-4 flex flex-col justify-between group hover:bg-[#FCFDFD] transition">
                                 <div>
                                     <div class="h-[156px] rounded-[14px] bg-[#E3EDE9] overflow-hidden">
-                                        @if ($article->image_url)
-                                            <img src="{{ $article->image_url }}"
-                                                 alt="{{ $article->title }}"
-                                                 class="w-full h-full object-cover">
-                                        @endif
+                                        <img src="{{ $article->image_url ?: $fallbackArticleImages[$loop->index % count($fallbackArticleImages)] }}"
+                                             alt="{{ $article->title }}"
+                                             loading="lazy"
+                                             class="w-full h-full object-cover transition duration-300 group-hover:scale-[1.03]">
                                     </div>
                                     <p class="mt-4 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#0B6357]">
                                         {{ $categoryName }}
@@ -286,7 +294,12 @@
                             <a href="{{ $item['url'] }}"
                                class="bg-white rounded-[20px] p-4 flex flex-col justify-between group hover:bg-[#FCFDFD] transition">
                                 <div>
-                                    <div class="h-[156px] rounded-[14px] bg-[#E3EDE9]"></div>
+                                    <div class="h-[156px] rounded-[14px] bg-[#E3EDE9] overflow-hidden">
+                                        <img src="{{ $item['image'] }}"
+                                             alt="{{ $item['title'] }}"
+                                             loading="lazy"
+                                             class="w-full h-full object-cover transition duration-300 group-hover:scale-[1.03]">
+                                    </div>
                                     <p class="mt-4 text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#0B6357]">
                                         {{ $item['category'] }}
                                     </p>

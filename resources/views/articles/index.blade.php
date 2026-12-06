@@ -102,6 +102,14 @@
                 @endif
             </section>
 
+            @php
+                $articleFallbackImages = [
+                    asset('images/articles/nutrisi-seimbang.jpg'),
+                    asset('images/articles/konsultasi-dokter.jpg'),
+                    asset('images/articles/kesehatan-keluarga.jpg'),
+                ];
+            @endphp
+
             {{-- Featured Horizontal Lead Card (Page 1 without search) --}}
             @if ($leadArticle)
                 @php $leadMinutes = $estimateMinutes($leadArticle->content); @endphp
@@ -112,13 +120,11 @@
                             <span class="absolute left-4 top-4 z-10 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-[#0B6357]">
                                 Artikel Pilihan
                             </span>
-                            @if ($leadArticle->image)
-                                <img
-                                    src="{{ asset('storage/' . $leadArticle->image) }}"
-                                    alt="{{ $leadArticle->title }}"
-                                    class="h-full w-full object-cover"
-                                >
-                            @endif
+                            <img
+                                src="{{ $leadArticle->image ? asset('storage/' . $leadArticle->image) : $articleFallbackImages[0] }}"
+                                alt="{{ $leadArticle->title }}"
+                                class="h-full w-full object-cover"
+                            >
                         </a>
 
                         <div class="p-6 sm:p-8 lg:p-9 flex flex-col justify-center">
@@ -172,14 +178,12 @@
                             <article class="rounded-[20px] bg-white overflow-hidden flex flex-col">
                                 <a href="{{ route('articles.public.show', $article->slug) }}"
                                    class="block h-[168px] bg-[#E5EFEA] overflow-hidden">
-                                    @if ($article->image)
-                                        <img
-                                            src="{{ asset('storage/' . $article->image) }}"
-                                            alt="{{ $article->title }}"
-                                            loading="lazy"
-                                            class="h-full w-full object-cover"
-                                        >
-                                    @endif
+                                    <img
+                                        src="{{ $article->image ? asset('storage/' . $article->image) : $articleFallbackImages[$loop->index % count($articleFallbackImages)] }}"
+                                        alt="{{ $article->title }}"
+                                        loading="lazy"
+                                        class="h-full w-full object-cover"
+                                    >
                                 </a>
 
                                 <div class="p-5 flex flex-col flex-1">

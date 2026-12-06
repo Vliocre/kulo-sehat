@@ -11,8 +11,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             AdminUserSeeder::class,
-            CategorySeeder::class, // <-- TAMBAHKAN BARIS INI
+            CategorySeeder::class,
             TopicGuideSeeder::class,
+            HealthNewsSeeder::class,
         ]);
     }
 }

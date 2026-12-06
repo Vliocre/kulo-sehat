@@ -14,11 +14,17 @@ class AdminUserSeeder extends Seeder
      */
     public function run(): void
     {
-        User::create([
-            'name' => 'Admin KuloSehat',
-            'email' => 'admin@kulosehat.com',
-            'password' => Hash::make('password'), // Ganti dengan password aman
-            'role' => 'admin',
-        ]);
+        if (User::where('role', 'admin')->exists()) {
+            return;
+        }
+
+        User::firstOrCreate(
+            ['email' => 'admin@kulosehat.com'],
+            [
+                'name' => 'Admin KuloSehat',
+                'password' => Hash::make('password'),
+                'role' => 'admin',
+            ]
+        );
     }
 }

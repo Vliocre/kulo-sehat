@@ -439,18 +439,23 @@
                     </a>
                 </div>
 
+                @php
+                    $dashboardFallbackImages = [
+                        asset('images/articles/nutrisi-seimbang.jpg'),
+                        asset('images/articles/konsultasi-dokter.jpg'),
+                        asset('images/articles/kesehatan-keluarga.jpg'),
+                    ];
+                @endphp
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                     @forelse ($latestArticles as $article)
                         <article class="rounded-[20px] bg-white overflow-hidden flex flex-col">
                             <a href="{{ route('articles.public.show', $article->slug) }}" class="block h-[176px] bg-[#E5EFEA] overflow-hidden">
-                                @if ($article->image)
-                                    <img
-                                        src="{{ asset('storage/' . $article->image) }}"
-                                        alt="{{ $article->title }}"
-                                        class="w-full h-full object-cover"
-                                        loading="lazy"
-                                    >
-                                @endif
+                                <img
+                                    src="{{ $article->image ? asset('storage/' . $article->image) : $dashboardFallbackImages[$loop->index % count($dashboardFallbackImages)] }}"
+                                    alt="{{ $article->title }}"
+                                    class="w-full h-full object-cover"
+                                    loading="lazy"
+                                >
                             </a>
                             <div class="p-5 flex flex-col flex-1">
                                 <span class="self-start rounded-full bg-[#EDF5F3] px-3 py-1 text-[11px] font-semibold text-[#0B6357]">
