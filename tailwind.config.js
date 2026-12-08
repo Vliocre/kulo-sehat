@@ -13,8 +13,8 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                sans: ['Poppins', ...defaultTheme.fontFamily.sans],
-                brand: ['"Tilt Warp"', 'Poppins', ...defaultTheme.fontFamily.sans],
+                sans: ['"Fredoka One"', ...defaultTheme.fontFamily.sans],
+                brand: ['"Tilt Warp"', '"Fredoka One"', ...defaultTheme.fontFamily.sans],
             },
             colors: {
                 helavio: {

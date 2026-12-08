@@ -3,41 +3,9 @@
 @tailwind utilities;
 
 @font-face {
-    font-family: 'Poppins';
-    src: url('/fonts/Poppins-400.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Poppins';
-    src: url('/fonts/Poppins-500.woff2') format('woff2');
-    font-weight: 500;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Poppins';
-    src: url('/fonts/Poppins-600.woff2') format('woff2');
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Poppins';
-    src: url('/fonts/Poppins-700.woff2') format('woff2');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Poppins';
-    src: url('/fonts/Poppins-800.woff2') format('woff2');
-    font-weight: 800;
+    font-family: 'Fredoka One';
+    src: url('/fonts/FredokaOne-400.woff2') format('woff2');
+    font-weight: 100 900;
     font-style: normal;
     font-display: swap;
 }
@@ -71,7 +39,8 @@
         position: relative;
         background-color: var(--helavio-canvas);
         color: var(--helavio-ink);
-        font-family: 'Poppins', ui-sans-serif, system-ui, -apple-system, sans-serif;
+        font-family: 'Fredoka One', ui-sans-serif, system-ui, -apple-system, sans-serif;
+        font-synthesis-weight: none;
         overflow-x: clip;
     }
 
