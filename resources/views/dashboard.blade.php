@@ -62,7 +62,7 @@
             background: #DFF0EA;
         }
         .helavio-map .leaflet-tile-pane {
-            filter: sepia(26%) hue-rotate(112deg) saturate(1.22) brightness(0.99) contrast(1.04);
+            filter: grayscale(100%) sepia(34%) hue-rotate(124deg) saturate(1.75) brightness(1.01) contrast(1.06);
         }
         .helavio-map .leaflet-control-zoom {
             border: 1px solid #DCE8E5 !important;
@@ -455,7 +455,7 @@
                                 <span class="h-2 w-2 shrink-0 rounded-full bg-[#0B6357]"></span>
                                 <span data-map-hint class="truncate font-medium">Sedang mengambil lokasi Anda...</span>
                             </span>
-                            <span class="shrink-0 rounded-full bg-[#EDF5F3] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0B6357]">Carto &middot; OSM</span>
+                            <span class="shrink-0 rounded-full bg-[#EDF5F3] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0B6357]">Helavio &middot; Esri</span>
                         </div>
                     </div>
                 </div>
@@ -640,10 +640,9 @@
 
             L.control.zoom({ position: 'topright' }).addTo(map);
 
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                subdomains: 'abcd',
-                maxZoom: 20,
-                attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: 'Tiles &copy; Esri - Source: Esri, OpenStreetMap contributors',
             }).addTo(map);
 
             const hospitalLayer = L.layerGroup().addTo(map);
@@ -876,59 +875,105 @@
                 userMarker.setLatLng([currentLocation.lat, currentLocation.lng]);
             };
 
+            const fetchWithTimeout = async (url, options = {}, timeoutMs = 7000) => {
+                const controller = new AbortController();
+                const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+                try {
+                    return await fetch(url, { ...options, signal: controller.signal });
+                } finally {
+                    window.clearTimeout(timer);
+                }
+            };
+
+            const fetchViaOverpass = async (lat, lng) => {
+                const query = `[out:json][timeout:10];(nwr["amenity"~"hospital|clinic"](around:12000,${lat},${lng}););out center 20;`;
+                const endpoints = [
+                    'https://overpass-api.de/api/interpreter',
+                    'https://overpass.kumi.systems/api/interpreter',
+                ];
+
+                for (const endpoint of endpoints) {
+                    try {
+                        const attempt = await fetchWithTimeout(endpoint, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+                            body: query,
+                        }, 6500);
+                        if (!attempt.ok) continue;
+                        const data = await attempt.json();
+                        const items = (data.elements ?? []).map(normalizeHospital).filter(Boolean);
+                        if (items.length) return items;
+                    } catch (_) {}
+                }
+
+                return [];
+            };
+
+            const fetchViaPhoton = async (lat, lng) => {
+                const queries = ['rumah sakit', 'puskesmas', 'klinik'];
+                const requests = queries.map((term) => (
+                    fetchWithTimeout(
+                        `https://photon.komoot.io/api/?q=${encodeURIComponent(term)}&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&limit=6`,
+                        { headers: { 'Accept': 'application/json' } },
+                        6500
+                    )
+                        .then((res) => (res.ok ? res.json() : { features: [] }))
+                        .catch(() => ({ features: [] }))
+                ));
+
+                const responses = await Promise.all(requests);
+                const results = [];
+
+                responses.forEach((payload) => {
+                    (payload.features ?? []).forEach((feature, idx) => {
+                        const coords = feature?.geometry?.coordinates;
+                        const props = feature?.properties ?? {};
+                        if (!Array.isArray(coords) || coords.length < 2) return;
+                        const lngVal = Number(coords[0]);
+                        const latVal = Number(coords[1]);
+                        if (!Number.isFinite(latVal) || !Number.isFinite(lngVal)) return;
+
+                        const name = props.name || 'Fasilitas Kesehatan';
+                        const address = [props.street, props.district, props.city || props.county, props.state]
+                            .filter(Boolean)
+                            .join(', ') || 'Indonesia';
+                        const osmValue = String(props.osm_value || '').toLowerCase();
+
+                        results.push({
+                            id: `photon-${props.osm_id || idx}-${latVal.toFixed(4)}`,
+                            lat: latVal,
+                            lng: lngVal,
+                            name,
+                            address,
+                            emergency: osmValue === 'hospital' || /rsud|rumah sakit/i.test(name),
+                            openLabel: osmValue === 'clinic' ? 'Klinik / Puskesmas' : 'Fasilitas Kesehatan',
+                        });
+                    });
+                });
+
+                return results;
+            };
+
             const fetchHospitals = async (lat, lng) => {
                 const thisRequest = ++requestId;
                 renderSkeletonList();
-                setStatus('Mencari rumah sakit di sekitar Anda...', 'loading');
+                setStatus('Mencari fasilitas kesehatan di sekitar Anda...', 'loading');
                 setHint('Mengambil data fasilitas kesehatan terdekat...');
 
-                const query = `
-                    [out:json][timeout:25];
-                    (
-                      node["amenity"="hospital"](around:9000,${lat},${lng});
-                      way["amenity"="hospital"](around:9000,${lat},${lng});
-                      relation["amenity"="hospital"](around:9000,${lat},${lng});
-                    );
-                    out center;
-                `;
-
                 try {
-                    const endpoints = [
-                        'https://overpass-api.de/api/interpreter',
-                        'https://overpass.kumi.systems/api/interpreter',
-                    ];
-                    let response = null;
-                    for (const endpoint of endpoints) {
-                        try {
-                            const attempt = await fetch(endpoint, {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'text/plain;charset=UTF-8',
-                                },
-                                body: query.trim(),
-                            });
-                            if (attempt.ok) {
-                                response = attempt;
-                                break;
-                            }
-                        } catch (_) {}
+                    let rawItems = await fetchViaOverpass(lat, lng);
+                    if (!rawItems.length) {
+                        rawItems = await fetchViaPhoton(lat, lng);
                     }
 
-                    if (!response || !response.ok) {
-                        throw new Error('Gagal mengambil data rumah sakit.');
-                    }
-
-                    const data = await response.json();
                     if (thisRequest !== requestId) {
                         return;
                     }
 
                     const seen = new Set();
-                    hospitals = (data.elements ?? [])
-                        .map(normalizeHospital)
-                        .filter(Boolean)
+                    hospitals = rawItems
                         .filter((hospital) => {
-                            const key = `${hospital.name}-${hospital.lat}-${hospital.lng}`;
+                            const key = `${hospital.name.toLowerCase()}-${hospital.lat.toFixed(3)}-${hospital.lng.toFixed(3)}`;
                             if (seen.has(key)) {
                                 return false;
                             }
@@ -939,6 +984,7 @@
                             ...hospital,
                             distance: distanceKm({ lat, lng }, hospital),
                         }))
+                        .filter((hospital) => hospital.distance <= 80)
                         .sort((first, second) => first.distance - second.distance)
                         .slice(0, 6);
 
@@ -947,10 +993,10 @@
                     updateStats();
 
                     if (hospitals.length) {
-                        setStatus(`${hospitals.length} rumah sakit ditemukan`, 'success');
+                        setStatus(`${hospitals.length} faskes terdekat ditemukan`, 'success');
                         focusHospital(hospitals[0].id, false);
                     } else {
-                        setStatus('Belum ada rumah sakit di area ini', 'error');
+                        setStatus('Belum ada faskes di area ini', 'error');
                         setHint('Coba geser peta ke area lain atau gunakan lokasi Anda lagi.');
                     }
                 } catch (error) {
@@ -961,7 +1007,7 @@
                     hospitals = [];
                     renderHospitalList();
                     updateStats();
-                    setStatus('Tidak dapat memuat data rumah sakit saat ini', 'error');
+                    setStatus('Tidak dapat memuat data faskes saat ini', 'error');
                     setHint('Periksa koneksi internet lalu coba lagi beberapa saat.');
                 }
             };

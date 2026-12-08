@@ -86,7 +86,8 @@ class UiPolishRegressionTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('helavio-map', false)
-            ->assertSee('basemaps.cartocdn.com/rastertiles/voyager', false);
+            ->assertSee('server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map', false)
+            ->assertSee('photon.komoot.io/api/', false);
 
         $this->actingAs($user)
             ->get(route('premium.register'))
