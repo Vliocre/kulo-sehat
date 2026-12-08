@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 @font-face {
-    font-family: 'Fredoka One';
-    src: url('/fonts/FredokaOne-400.woff2') format('woff2');
-    font-weight: 100 900;
+    font-family: 'Fredoka';
+    src: url('/fonts/Fredoka-Variable.woff2') format('woff2');
+    font-weight: 300 700;
     font-style: normal;
     font-display: swap;
 }
@@ -39,8 +39,7 @@
         position: relative;
         background-color: var(--helavio-canvas);
         color: var(--helavio-ink);
-        font-family: 'Fredoka One', ui-sans-serif, system-ui, -apple-system, sans-serif;
-        font-synthesis-weight: none;
+        font-family: 'Fredoka', ui-sans-serif, system-ui, -apple-system, sans-serif;
         overflow-x: clip;
     }
 
