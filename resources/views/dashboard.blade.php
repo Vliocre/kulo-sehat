@@ -18,7 +18,7 @@
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
         .hospital-map {
-            height: 390px;
+            height: 400px;
             min-height: 340px;
             width: 100%;
         }
@@ -55,26 +55,70 @@
             animation: aliceShimmer 1.4s ease-in-out infinite;
         }
 
-        .leaflet-container {
+        /* Helavio Green Map Theme */
+        .helavio-map .leaflet-container,
+        .leaflet-container.helavio-map {
             font-family: inherit;
-            background: #E5EFEA;
+            background: #DFF0EA;
+        }
+        .helavio-map .leaflet-tile-pane {
+            filter: sepia(26%) hue-rotate(112deg) saturate(1.22) brightness(0.99) contrast(1.04);
+        }
+        .helavio-map .leaflet-control-zoom {
+            border: 1px solid #DCE8E5 !important;
+            border-radius: 12px !important;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(11, 99, 87, 0.14) !important;
+            margin-top: 12px !important;
+            margin-right: 12px !important;
+        }
+        .helavio-map .leaflet-control-zoom a {
+            width: 34px !important;
+            height: 34px !important;
+            line-height: 34px !important;
+            color: #0B6357 !important;
+            background-color: rgba(255, 255, 255, 0.96) !important;
+            font-weight: 700 !important;
+            font-size: 16px !important;
+            border-bottom-color: #DCE8E5 !important;
+            transition: background-color 150ms ease, color 150ms ease;
+        }
+        .helavio-map .leaflet-control-zoom a:hover {
+            background-color: #EDF5F3 !important;
+            color: #09544A !important;
+        }
+        .helavio-map .leaflet-control-attribution {
+            display: none !important;
         }
         .leaflet-popup-content-wrapper {
-            border-radius: 14px;
+            border-radius: 16px;
             border: 1px solid #DCE8E5;
+            box-shadow: 0 14px 32px rgba(11, 99, 87, 0.16);
+        }
+        .leaflet-popup-tip {
             box-shadow: none;
+            border: 1px solid #DCE8E5;
         }
         .leaflet-popup-content {
-            margin: 12px 14px;
-            min-width: 210px;
+            margin: 13px 15px;
+            min-width: 220px;
         }
         .hospital-popup__link {
-            color: #0B6357;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 4px;
+            padding: 6px 12px;
+            border-radius: 9px;
+            background-color: #0B6357;
+            color: #FFFFFF !important;
             font-weight: 600;
             text-decoration: none;
+            transition: background-color 150ms ease;
         }
         .hospital-popup__link:hover {
-            text-decoration: underline;
+            background-color: #09544A;
+            text-decoration: none;
         }
 
         .hospital-marker,
@@ -83,22 +127,55 @@
             border: 0;
         }
         .hospital-marker__pin {
-            width: 18px;
-            height: 18px;
+            position: relative;
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            background-color: #0B6357;
+            border: 2.5px solid #FFFFFF;
+            box-shadow: 0 6px 14px rgba(11, 99, 87, 0.34);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #FFFFFF;
+            transition: transform 160ms ease, background-color 160ms ease;
+        }
+        .hospital-marker__pin:hover {
+            transform: scale(1.1);
+            background-color: #09544A;
+        }
+        @keyframes helavioUserPulse {
+            0%   { transform: scale(1); opacity: 0.55; }
+            100% { transform: scale(2.4); opacity: 0; }
+        }
+        .user-marker__wrap {
+            position: relative;
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .user-marker__pulse {
+            position: absolute;
+            inset: 2px;
+            border-radius: 9999px;
+            background-color: #10B981;
+            animation: helavioUserPulse 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+        .user-marker__pin {
+            position: relative;
+            width: 15px;
+            height: 15px;
             border-radius: 9999px;
             background-color: #0B6357;
             border: 3px solid #FFFFFF;
-        }
-        .user-marker__pin {
-            width: 16px;
-            height: 16px;
-            border-radius: 9999px;
-            background-color: #2563EB;
-            border: 3px solid #FFFFFF;
+            box-shadow: 0 4px 12px rgba(11, 99, 87, 0.38);
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .hospital-map__skeleton {
+            .hospital-map__skeleton,
+            .user-marker__pulse {
                 animation: none !important;
             }
         }
@@ -365,12 +442,20 @@
                         </div>
                     </div>
 
-                    {{-- Right Column: Light Leaflet Map --}}
-                    <div class="relative overflow-hidden rounded-[18px] bg-[#E5EFEA]">
-                        <div id="hospital-map" class="hospital-map"></div>
-                        <div class="absolute bottom-3 left-3 right-3 z-[500] flex items-center justify-between gap-3 rounded-[10px] border border-[#DCE8E5] bg-white px-4 py-2.5 text-xs text-[#425C57]">
-                            <span data-map-hint class="truncate">Sedang mengambil lokasi Anda...</span>
-                            <span class="shrink-0 text-[#6E8580]">Peta Esri</span>
+                    {{-- Right Column: Helavio Green Styled Leaflet Map --}}
+                    <div class="helavio-map relative overflow-hidden rounded-[20px] border border-[#DCE8E5] bg-[#DFF0EA] shadow-[0_10px_28px_rgba(11,99,87,0.08)]">
+                        <div class="pointer-events-none absolute left-3 top-3 z-[500] inline-flex items-center gap-2 rounded-full border border-[#DCE8E5] bg-white/95 px-3.5 py-1.5 text-[11.5px] font-bold text-[#0B6357] shadow-[0_6px_16px_rgba(11,99,87,0.12)] backdrop-blur-sm">
+                            <span class="h-2 w-2 rounded-full bg-[#10B981]"></span>
+                            <span class="font-brand text-[12.5px] tracking-tight">Helavio</span>
+                            <span class="font-medium text-[#6E8580]">Maps</span>
+                        </div>
+                        <div id="hospital-map" class="hospital-map helavio-map"></div>
+                        <div class="absolute bottom-3 left-3 right-3 z-[500] flex items-center justify-between gap-3 rounded-[12px] border border-[#DCE8E5] bg-white/95 px-4 py-2.5 text-xs text-[#425C57] shadow-[0_8px_20px_rgba(11,99,87,0.10)] backdrop-blur-sm">
+                            <span class="flex min-w-0 items-center gap-2">
+                                <span class="h-2 w-2 shrink-0 rounded-full bg-[#0B6357]"></span>
+                                <span data-map-hint class="truncate font-medium">Sedang mengambil lokasi Anda...</span>
+                            </span>
+                            <span class="shrink-0 rounded-full bg-[#EDF5F3] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#0B6357]">Carto &middot; OSM</span>
                         </div>
                     </div>
                 </div>
@@ -555,9 +640,10 @@
 
             L.control.zoom({ position: 'topright' }).addTo(map);
 
-            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                maxZoom: 19,
-                attribution: 'Tiles &copy; Esri - Source: Esri, OpenStreetMap contributors',
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                subdomains: 'abcd',
+                maxZoom: 20,
+                attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
             }).addTo(map);
 
             const hospitalLayer = L.layerGroup().addTo(map);
@@ -570,17 +656,17 @@
 
             const userIcon = L.divIcon({
                 className: 'user-marker',
-                html: '<div class="user-marker__pin"></div>',
-                iconSize: [16, 16],
-                iconAnchor: [8, 8],
+                html: '<div class="user-marker__wrap"><span class="user-marker__pulse"></span><span class="user-marker__pin"></span></div>',
+                iconSize: [22, 22],
+                iconAnchor: [11, 11],
             });
 
             const hospitalIcon = L.divIcon({
                 className: 'hospital-marker',
-                html: '<div class="hospital-marker__pin"></div>',
-                iconSize: [18, 18],
-                iconAnchor: [9, 9],
-                popupAnchor: [0, -10],
+                html: '<div class="hospital-marker__pin"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15],
+                popupAnchor: [0, -16],
             });
 
             const escapeHtml = (value) => String(value ?? '')

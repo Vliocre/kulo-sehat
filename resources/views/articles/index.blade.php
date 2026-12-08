@@ -15,9 +15,9 @@
     <x-public-navbar />
 
     @php
-        $showFeaturedLead = $articles->currentPage() === 1 && empty($search) && $articles->isNotEmpty();
-        $leadArticle = $showFeaturedLead ? $articles->first() : null;
-        $gridArticles = $showFeaturedLead ? $articles->slice(1) : $articles;
+        $showFeaturedLead = $articles->currentPage() === 1 && empty($search) && !empty($featuredArticle);
+        $leadArticle = $showFeaturedLead ? $featuredArticle : null;
+        $gridArticles = $articles;
 
         $estimateMinutes = static function (?string $html): int {
             $words = str_word_count(trim(strip_tags((string) $html)));

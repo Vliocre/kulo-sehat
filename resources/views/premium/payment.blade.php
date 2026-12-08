@@ -17,11 +17,55 @@
 
 @php
     $paymentChannels = [
-        ['key' => 'qris', 'name' => 'QRIS', 'desc' => 'GoPay, OVO, DANA, ShopeePay, dan mobile banking'],
-        ['key' => 'bca_va', 'name' => 'BCA Virtual Account', 'desc' => 'Verifikasi otomatis melalui m-BCA dan KlikBCA'],
-        ['key' => 'mandiri_bill', 'name' => 'Mandiri Bill', 'desc' => 'Pembayaran cepat via Livin by Mandiri'],
-        ['key' => 'bri_va', 'name' => 'BRI VA', 'desc' => 'Transfer langsung via BRImo atau ATM BRI'],
-        ['key' => 'bni_va', 'name' => 'BNI VA', 'desc' => 'Pembayaran melalui wondr by BNI atau ATM BNI'],
+        [
+            'key' => 'qris',
+            'name' => 'QRIS',
+            'desc' => 'GoPay, OVO, DANA, ShopeePay, dan mobile banking',
+            'logo' => asset('images/payments/qris.svg'),
+            'logo_alt' => 'QRIS',
+            'logo_class' => 'h-5',
+            'partners' => [
+                ['src' => asset('images/payments/gopay.webp'), 'alt' => 'GoPay', 'class' => 'h-3.5'],
+                ['src' => asset('images/payments/ovo.svg'), 'alt' => 'OVO', 'class' => 'h-3'],
+                ['src' => asset('images/payments/dana.svg'), 'alt' => 'DANA', 'class' => 'h-3'],
+            ],
+        ],
+        [
+            'key' => 'bca_va',
+            'name' => 'BCA Virtual Account',
+            'desc' => 'Verifikasi otomatis melalui m-BCA dan KlikBCA',
+            'logo' => asset('images/payments/bca.svg'),
+            'logo_alt' => 'BCA',
+            'logo_class' => 'h-5',
+            'partners' => [],
+        ],
+        [
+            'key' => 'mandiri_bill',
+            'name' => 'Mandiri Bill',
+            'desc' => 'Pembayaran cepat via Livin by Mandiri',
+            'logo' => asset('images/payments/mandiri.svg'),
+            'logo_alt' => 'Bank Mandiri',
+            'logo_class' => 'h-5',
+            'partners' => [],
+        ],
+        [
+            'key' => 'bri_va',
+            'name' => 'BRI VA',
+            'desc' => 'Transfer langsung via BRImo atau ATM BRI',
+            'logo' => asset('images/payments/bri.svg'),
+            'logo_alt' => 'BRI',
+            'logo_class' => 'h-5',
+            'partners' => [],
+        ],
+        [
+            'key' => 'bni_va',
+            'name' => 'BNI VA',
+            'desc' => 'Pembayaran melalui wondr by BNI atau ATM BNI',
+            'logo' => asset('images/payments/bni.svg'),
+            'logo_alt' => 'BNI',
+            'logo_class' => 'h-4',
+            'partners' => [],
+        ],
     ];
     $statusBadge = match ($payment->status) {
         \App\Models\PremiumPayment::PAID => ['label' => 'Lunas', 'class' => 'bg-[#ECFDF3] text-[#15803D]'],
@@ -118,12 +162,24 @@
                                     >
                                         <span x-show="selectedChannel === '{{ $channel['key'] }}'" class="h-1.5 w-1.5 rounded-full bg-white"></span>
                                     </span>
+                                    <span class="flex h-10 w-[76px] shrink-0 items-center justify-center rounded-[10px] border border-[#DCE8E5]/90 bg-white px-2 py-1.5">
+                                        <img src="{{ $channel['logo'] }}" alt="{{ $channel['logo_alt'] }}" class="{{ $channel['logo_class'] }} w-auto max-w-full object-contain" loading="lazy">
+                                    </span>
                                     <div class="min-w-0">
                                         <p
                                             :class="selectedChannel === '{{ $channel['key'] }}' ? 'text-[#0B6357]' : 'text-[#0F2623]'"
                                             class="text-[14px] font-bold"
                                         >{{ $channel['name'] }}</p>
                                         <p class="mt-0.5 text-[12.5px] text-[#6E8580]">{{ $channel['desc'] }}</p>
+                                        @if(!empty($channel['partners']))
+                                            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+                                                @foreach($channel['partners'] as $partner)
+                                                    <span class="inline-flex h-6 items-center rounded-[6px] border border-[#DCE8E5]/80 bg-white px-2">
+                                                        <img src="{{ $partner['src'] }}" alt="{{ $partner['alt'] }}" class="{{ $partner['class'] }} w-auto object-contain" loading="lazy">
+                                                    </span>
+                                                @endforeach
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
                                 <span

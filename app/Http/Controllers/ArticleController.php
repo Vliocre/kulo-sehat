@@ -42,10 +42,20 @@ class ArticleController extends Controller
             });
         }
 
+        $featuredArticle = null;
+
+        if (empty($search)) {
+            $featuredArticle = (clone $articlesQuery)->first();
+
+            if ($featuredArticle) {
+                $articlesQuery->where('id', '!=', $featuredArticle->id);
+            }
+        }
+
         $articles = $articlesQuery->paginate(9)->withQueryString();
         $fromCalculator = $request->query('from') === 'kalkulator';
 
-        return view('articles.index', compact('articles', 'search', 'selectedCategory', 'bmiCategories', 'fromCalculator'));
+        return view('articles.index', compact('articles', 'featuredArticle', 'search', 'selectedCategory', 'bmiCategories', 'fromCalculator'));
     }
 
     /**
