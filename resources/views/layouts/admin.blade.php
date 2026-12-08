@@ -48,6 +48,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
 </head>
 <body class="font-sans antialiased bg-[#F4F8F7] text-[#0F2623]">
+    <x-page-transition />
     <div class="min-h-screen flex">
         {{-- Clean 256px White Left Sidebar (Exact Figma 2156:627 / 2156:628) --}}
         <aside class="w-64 shrink-0 bg-white border-r border-[#DCE8E5] hidden md:flex flex-col">

@@ -422,21 +422,202 @@ html.aos-js [data-aos].aos-init.aos-animate {
     }
 }
 
+/* Helavio Heartbeat Clinical Page Transition */
+.hpt-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    background: radial-gradient(circle at 50% 42%, rgba(237, 248, 245, 0.96) 0%, rgba(220, 242, 236, 0.94) 55%, rgba(206, 236, 229, 0.95) 100%);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transform: scale(1.015);
+    transition:
+        opacity 240ms cubic-bezier(.22, 1, .36, 1),
+        transform 280ms cubic-bezier(.22, 1, .36, 1),
+        visibility 240ms linear;
+}
+
+.hpt-overlay.is-active {
+    pointer-events: auto;
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
+}
+
+.hpt-overlay.is-instant {
+    transition: none !important;
+}
+
+.hpt-overlay.is-leaving {
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.985);
+    transition:
+        opacity 340ms cubic-bezier(.22, 1, .36, 1),
+        transform 360ms cubic-bezier(.22, 1, .36, 1),
+        visibility 340ms linear;
+}
+
+.hpt-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: rgba(11, 99, 87, 0.10);
+    overflow: hidden;
+}
+
+.hpt-bar span {
+    display: block;
+    height: 100%;
+    width: 46%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #0B6357 0%, #10B981 60%, #2EC4B6 100%);
+    transform: translateX(-110%);
+}
+
+.hpt-overlay.is-active .hpt-bar span {
+    animation: hptBarSweep 1.05s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+
+.hpt-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.hpt-emblem {
+    position: relative;
+    width: 82px;
+    height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hpt-halo {
+    position: absolute;
+    inset: 4px;
+    border-radius: 9999px;
+    border: 1.5px solid rgba(11, 99, 87, 0.24);
+    background: radial-gradient(circle, rgba(16, 185, 129, 0.14) 0%, transparent 72%);
+    opacity: 0;
+}
+
+.hpt-overlay.is-active .hpt-halo {
+    animation: hptHaloPulse 1.5s cubic-bezier(.22, 1, .36, 1) infinite;
+}
+
+.hpt-overlay.is-active .hpt-halo--delay {
+    animation-delay: 0.55s;
+}
+
+.hpt-medallion {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    border-radius: 9999px;
+    background: #FFFFFF;
+    border: 1.5px solid #DCE8E5;
+    box-shadow: 0 14px 34px rgba(11, 99, 87, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hpt-ecg {
+    width: 46px;
+    height: 30px;
+}
+
+.hpt-ecg-pulse {
+    stroke-dasharray: 120;
+    stroke-dashoffset: 120;
+}
+
+.hpt-overlay.is-active .hpt-ecg-pulse {
+    animation: hptEcgTrace 1.15s cubic-bezier(.35, 0, .25, 1) infinite;
+}
+
+.hpt-brand {
+    margin-top: 2px;
+    font-size: 19px;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    color: #0B6357;
+}
+
+.hpt-label {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #425C57;
+    letter-spacing: 0.01em;
+}
+
+html.hpt-exiting main {
+    opacity: 0.4;
+    transform: translate3d(0, -8px, 0);
+    transition: opacity 220ms cubic-bezier(.22, 1, .36, 1), transform 240ms cubic-bezier(.22, 1, .36, 1);
+}
+
+html.hpt-entering main {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+}
+
+html.hpt-revealed main {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition: opacity 380ms cubic-bezier(.22, 1, .36, 1), transform 420ms cubic-bezier(.22, 1, .36, 1);
+}
+
+@keyframes hptEcgTrace {
+    0%   { stroke-dashoffset: 120; opacity: 0.45; }
+    50%  { stroke-dashoffset: 0; opacity: 1; }
+    100% { stroke-dashoffset: -120; opacity: 0.45; }
+}
+
+@keyframes hptHaloPulse {
+    0%   { transform: scale(0.92); opacity: 0.65; }
+    100% { transform: scale(1.52); opacity: 0; }
+}
+
+@keyframes hptBarSweep {
+    0%   { transform: translateX(-110%); }
+    100% { transform: translateX(310%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
     html {
         scroll-behavior: auto !important;
     }
     html.aos-js [data-aos].aos-init,
     html.aos-js [data-aos].aos-init.aos-animate,
-    html.aos-js [data-aos] {
-        opacity: 1;
-        transform: none;
-        transition: none;
+    html.aos-js [data-aos],
+    html.hpt-exiting main,
+    html.hpt-entering main,
+    html.hpt-revealed main {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
         will-change: auto;
     }
     .alice-dot,
     .alice-shimmer-bar,
-    .helavio-bg * {
+    .helavio-bg *,
+    .hpt-overlay,
+    .hpt-overlay * {
         animation: none !important;
+        transition: none !important;
     }
 }

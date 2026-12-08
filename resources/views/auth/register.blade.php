@@ -13,6 +13,7 @@
     <style>[x-cloak]{display:none!important;}</style>
 </head>
 <body class="font-sans antialiased bg-[#F4F8F7] text-[#0F2623]">
+    <x-page-transition />
     @php
         $initialRole = old('role', request('role') === 'dokter' ? 'dokter' : 'pengguna');
     @endphp

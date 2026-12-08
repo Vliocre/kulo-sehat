@@ -11,6 +11,7 @@
     <style>[x-cloak]{display:none!important;}</style>
 </head>
 <body class="font-sans antialiased bg-[#F4F8F7] text-[#0F2623]">
+    <x-page-transition />
     <div class="min-h-screen grid grid-cols-1 lg:grid-cols-[39%_61%]">
 
         {{-- Left Solid Teal Brand Panel --}}

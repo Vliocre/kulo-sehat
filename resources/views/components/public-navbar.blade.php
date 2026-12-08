@@ -25,6 +25,7 @@
     $isKategori = request()->routeIs('categories.*', 'topics.*');
 @endphp
 
+<x-page-transition />
 <x-site-background />
 
 <header x-data="{

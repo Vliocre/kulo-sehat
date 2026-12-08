@@ -10,6 +10,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="font-sans antialiased bg-[#F4F8F7] text-[#0F2623]">
+    <x-page-transition />
     <div class="min-h-screen flex flex-col justify-center items-center px-5 py-10 bg-[#F4F8F7]">
         <div class="mb-6">
             <a href="{{ route('home') }}" class="font-brand text-[26px] leading-none text-[#0B6357] tracking-tight">
