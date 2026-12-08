@@ -110,7 +110,7 @@
                                    type="text"
                                    name="name"
                                    value="{{ old('name') }}"
-                                   placeholder="Raka Pratama"
+                                   placeholder="Muhammad Adjie"
                                    required
                                    autofocus
                                    autocomplete="name"
@@ -124,7 +124,7 @@
                                    type="email"
                                    name="email"
                                    value="{{ old('email') }}"
-                                   placeholder="raka@email.com"
+                                   placeholder="muhammadadjie@email.com"
                                    required
                                    autocomplete="username"
                                    class="helavio-input" />
