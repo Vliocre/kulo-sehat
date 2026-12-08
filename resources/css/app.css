@@ -50,57 +50,114 @@
     }
 }
 
-/* Smooth animated green/teal aurora backdrop */
-.helavio-aurora {
+/* Animated Helavio pastel mint-teal geometric backdrop */
+.helavio-bg {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
+    background: linear-gradient(128deg, #D1EFE6 0%, #E7F6F2 40%, #D9F2EC 72%, #BFE7E0 100%);
 }
 
-.helavio-aurora--pane {
+.helavio-bg--pane {
     position: absolute;
 }
 
-.helavio-aurora span {
+.helavio-bg__glows {
+    position: absolute;
+    inset: 0;
+}
+
+.helavio-bg__glow {
     position: absolute;
     border-radius: 9999px;
-    filter: blur(88px);
+    filter: blur(84px);
     will-change: transform;
 }
 
-.helavio-aurora span:nth-child(1) {
-    top: -14%;
-    left: -8%;
-    width: 52vw;
-    height: 46vh;
+.helavio-bg__glow--a {
+    top: -16%;
+    left: -10%;
+    width: 54vw;
+    height: 48vh;
     min-width: 420px;
     min-height: 320px;
-    background: radial-gradient(circle at 40% 45%, rgba(16, 185, 129, 0.24), rgba(11, 99, 87, 0.08) 65%, transparent 100%);
+    background: radial-gradient(circle at 40% 45%, rgba(52, 211, 153, 0.30), rgba(16, 185, 129, 0.10) 65%, transparent 100%);
     animation: helavioAuroraA 18s ease-in-out infinite alternate;
 }
 
-.helavio-aurora span:nth-child(2) {
-    top: 8%;
-    right: -10%;
-    width: 48vw;
-    height: 52vh;
+.helavio-bg__glow--b {
+    top: 10%;
+    right: -12%;
+    width: 50vw;
+    height: 54vh;
     min-width: 400px;
     min-height: 360px;
-    background: radial-gradient(circle at 55% 45%, rgba(46, 196, 177, 0.22), rgba(20, 184, 138, 0.07) 68%, transparent 100%);
-    animation: helavioAuroraB 24s ease-in-out infinite alternate;
+    background: radial-gradient(circle at 55% 45%, rgba(45, 212, 191, 0.30), rgba(20, 184, 154, 0.10) 68%, transparent 100%);
+    animation: helavioAuroraB 23s ease-in-out infinite alternate;
 }
 
-.helavio-aurora span:nth-child(3) {
-    bottom: -16%;
-    left: 24%;
-    width: 56vw;
-    height: 44vh;
+.helavio-bg__glow--c {
+    bottom: -18%;
+    left: 20%;
+    width: 58vw;
+    height: 46vh;
     min-width: 440px;
     min-height: 320px;
-    background: radial-gradient(circle at 50% 50%, rgba(110, 231, 200, 0.24), rgba(15, 157, 126, 0.06) 70%, transparent 100%);
-    animation: helavioAuroraC 28s ease-in-out infinite alternate;
+    background: radial-gradient(circle at 50% 50%, rgba(110, 231, 200, 0.32), rgba(11, 99, 87, 0.08) 70%, transparent 100%);
+    animation: helavioAuroraC 27s ease-in-out infinite alternate;
+}
+
+.helavio-bg__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.hbg-float-a,
+.hbg-float-b,
+.hbg-float-c,
+.hbg-float-slow,
+.hbg-ring-a,
+.hbg-ring-b {
+    transform-box: fill-box;
+    transform-origin: center;
+    will-change: transform;
+}
+
+.hbg-float-a { animation: hbgFloatA 16s ease-in-out infinite alternate; }
+.hbg-float-b { animation: hbgFloatB 20s ease-in-out infinite alternate; }
+.hbg-float-c { animation: hbgFloatC 14s ease-in-out infinite alternate; }
+.hbg-float-slow { animation: hbgFloatSlow 25s ease-in-out infinite alternate; }
+
+.hbg-ring-a { animation: hbgRingA 18s ease-in-out infinite alternate; }
+.hbg-ring-b { animation: hbgRingB 22s ease-in-out infinite alternate; }
+
+.hbg-bob-1 { animation: hbgBob1 11s ease-in-out infinite alternate; will-change: transform; }
+.hbg-bob-2 { animation: hbgBob2 14s ease-in-out infinite alternate; will-change: transform; }
+.hbg-bob-3 { animation: hbgBob3 16s ease-in-out infinite alternate; will-change: transform; }
+
+.hbg-streak-se-1 { animation: hbgShootSE 9.5s ease-in-out infinite; will-change: transform, opacity; }
+.hbg-streak-se-2 { animation: hbgGlideSE 7.5s ease-in-out infinite alternate; will-change: transform, opacity; }
+.hbg-streak-se-3 { animation: hbgShootSE 11s ease-in-out -3.5s infinite; will-change: transform, opacity; }
+.hbg-streak-se-4 { animation: hbgGlideSE 8.5s ease-in-out -2s infinite alternate; will-change: transform, opacity; }
+
+.hbg-streak-ne-1 { animation: hbgShootNE 10s ease-in-out -1.5s infinite; will-change: transform, opacity; }
+.hbg-streak-ne-2 { animation: hbgGlideNE 8s ease-in-out -4s infinite alternate; will-change: transform, opacity; }
+
+.hbg-streak-nw-1 { animation: hbgShootNW 10.5s ease-in-out -2.5s infinite; will-change: transform, opacity; }
+.hbg-streak-nw-2 { animation: hbgGlideNW 7.8s ease-in-out -1s infinite alternate; will-change: transform, opacity; }
+
+.hbg-strip-h1 { animation: hbgSwayH 12s ease-in-out infinite alternate; will-change: transform; }
+.hbg-strip-h2 { animation: hbgSwayH 11s ease-in-out -5s infinite alternate-reverse; will-change: transform; }
+.hbg-strip-v1 { animation: hbgSwayV 13s ease-in-out infinite alternate; will-change: transform; }
+
+.hbg-x-pulse {
+    animation: hbgXPulse 3.8s ease-in-out infinite;
+    will-change: opacity;
 }
 
 @keyframes helavioAuroraA {
@@ -119,6 +176,105 @@
     0%   { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
     50%  { transform: translate3d(-8vw, -8vh, 0) scale(1.14) rotate(7deg); }
     100% { transform: translate3d(10vw, -4vh, 0) scale(0.98) rotate(-8deg); }
+}
+
+@keyframes hbgFloatA {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    50%  { transform: translate3d(24px, -20px, 0) scale(1.045); }
+    100% { transform: translate3d(-14px, 18px, 0) scale(0.97); }
+}
+
+@keyframes hbgFloatB {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    50%  { transform: translate3d(-26px, 22px, 0) scale(0.96); }
+    100% { transform: translate3d(18px, -16px, 0) scale(1.05); }
+}
+
+@keyframes hbgFloatC {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    50%  { transform: translate3d(20px, 24px, 0) scale(1.06); }
+    100% { transform: translate3d(-22px, -12px, 0) scale(0.95); }
+}
+
+@keyframes hbgFloatSlow {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-20px, -16px, 0) scale(1.04); }
+}
+
+@keyframes hbgRingA {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(18px, -24px, 0) scale(1.05); }
+}
+
+@keyframes hbgRingB {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(-22px, 18px, 0) scale(0.95); }
+}
+
+@keyframes hbgBob1 {
+    0%   { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(14px, -18px, 0); }
+}
+
+@keyframes hbgBob2 {
+    0%   { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(-18px, 16px, 0); }
+}
+
+@keyframes hbgBob3 {
+    0%   { transform: translate3d(0, 0, 0); }
+    100% { transform: translate3d(16px, 14px, 0); }
+}
+
+@keyframes hbgShootSE {
+    0%   { transform: translate3d(-72px, -72px, 0); opacity: 0; }
+    18%  { opacity: 0.96; }
+    72%  { opacity: 0.92; }
+    100% { transform: translate3d(72px, 72px, 0); opacity: 0; }
+}
+
+@keyframes hbgGlideSE {
+    0%   { transform: translate3d(-24px, -24px, 0); opacity: 0.62; }
+    100% { transform: translate3d(34px, 34px, 0); opacity: 1; }
+}
+
+@keyframes hbgShootNE {
+    0%   { transform: translate3d(-72px, 72px, 0); opacity: 0; }
+    18%  { opacity: 0.96; }
+    72%  { opacity: 0.92; }
+    100% { transform: translate3d(72px, -72px, 0); opacity: 0; }
+}
+
+@keyframes hbgGlideNE {
+    0%   { transform: translate3d(-22px, 22px, 0); opacity: 0.62; }
+    100% { transform: translate3d(32px, -32px, 0); opacity: 1; }
+}
+
+@keyframes hbgShootNW {
+    0%   { transform: translate3d(72px, 72px, 0); opacity: 0; }
+    18%  { opacity: 0.96; }
+    72%  { opacity: 0.92; }
+    100% { transform: translate3d(-72px, -72px, 0); opacity: 0; }
+}
+
+@keyframes hbgGlideNW {
+    0%   { transform: translate3d(22px, 22px, 0); opacity: 0.62; }
+    100% { transform: translate3d(-32px, -32px, 0); opacity: 1; }
+}
+
+@keyframes hbgSwayH {
+    0%   { transform: translate3d(-14px, 0, 0); }
+    100% { transform: translate3d(16px, 0, 0); }
+}
+
+@keyframes hbgSwayV {
+    0%   { transform: translate3d(0, -16px, 0); }
+    100% { transform: translate3d(0, 16px, 0); }
+}
+
+@keyframes hbgXPulse {
+    0%, 100% { opacity: 0.45; }
+    50%      { opacity: 1; }
 }
 
 @layer components {
@@ -280,7 +436,7 @@ html.aos-js [data-aos].aos-init.aos-animate {
     }
     .alice-dot,
     .alice-shimmer-bar,
-    .helavio-aurora span {
+    .helavio-bg * {
         animation: none !important;
     }
 }

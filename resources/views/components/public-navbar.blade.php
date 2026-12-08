@@ -25,11 +25,7 @@
     $isKategori = request()->routeIs('categories.*', 'topics.*');
 @endphp
 
-<div class="helavio-aurora" aria-hidden="true">
-    <span></span>
-    <span></span>
-    <span></span>
-</div>
+<x-site-background />
 
 <header x-data="{
             mobileOpen: false,

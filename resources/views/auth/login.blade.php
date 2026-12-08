@@ -50,13 +50,9 @@
             </p>
         </div>
 
-        {{-- Right Form Canvas with Animated Green Aurora --}}
+        {{-- Right Form Canvas with Animated Helavio Geometric Background --}}
         <div class="relative overflow-hidden bg-[#F4F8F7] flex items-center justify-center px-5 py-10 sm:px-10">
-            <div class="helavio-aurora helavio-aurora--pane" aria-hidden="true">
-                <span></span>
-                <span></span>
-                <span></span>
-            </div>
+            <x-site-background :pane="true" />
 
             <div class="relative z-10 w-full max-w-[440px] bg-white rounded-[20px] p-7 sm:p-9">
                 <div>
