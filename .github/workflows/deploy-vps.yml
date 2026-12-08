@@ -23,7 +23,6 @@ jobs:
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT || 22 }}
-          script_stop: true
           envs: VPS_APP_DIR
           script: |
             set -euo pipefail
@@ -37,7 +36,7 @@ jobs:
 
             BEFORE_SHA="$(git rev-parse HEAD)"
             git fetch origin main
-            git pull --ff-only origin main
+            git reset --hard origin/main
             AFTER_SHA="$(git rev-parse HEAD)"
 
             CHANGED_FILES=""
