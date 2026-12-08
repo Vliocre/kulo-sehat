@@ -184,6 +184,13 @@ class KeluhanController extends Controller
         'status'  => 'menunggu'
     ]);
 
+    if ($r->expectsJson()) {
+        return response()->json([
+            'ok' => true,
+            'message' => 'Keluhan berhasil dikirim.',
+        ], 201);
+    }
+
     return back()->with('ok', 'Keluhan dikirim');
 }
 
@@ -261,7 +268,12 @@ class KeluhanController extends Controller
         abort_unless($doctor->isApprovedDoctor(), 404);
 
         if (! $user->hasActivePremium()) {
-            return back()->withErrors(['premium' => 'Paket premium Anda belum aktif atau sudah berakhir.']);
+            $message = 'Paket premium Anda belum aktif atau sudah berakhir.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 403);
+            }
+
+            return back()->withErrors(['premium' => $message]);
         }
 
         $data = $request->validate([
@@ -276,7 +288,12 @@ class KeluhanController extends Controller
             ->exists();
 
         if ($hasActiveConsultation) {
-            return back()->withErrors(['premium' => 'Selesaikan konsultasi premium yang aktif sebelum memulai konsultasi baru.']);
+            $message = 'Selesaikan konsultasi premium yang aktif sebelum memulai konsultasi baru.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return back()->withErrors(['premium' => $message]);
         }
 
         $imagePath = $request->file('gambar')?->store('keluhan-premium', 'local');
@@ -318,6 +335,14 @@ class KeluhanController extends Controller
             }
 
             throw $exception;
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'ok' => true,
+                'message' => 'Keluhan berhasil dikirim.',
+                'redirect_url' => route('premium.conversations.show', $keluhan),
+            ], 201);
         }
 
         return redirect()->route('premium.conversations.show', $keluhan)

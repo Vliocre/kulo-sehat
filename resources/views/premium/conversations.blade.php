@@ -177,7 +177,22 @@
                         <span class="rounded-full bg-[#EDF5F3] px-3 py-1 text-[12px] font-semibold text-[#0B6357]">Percakapan Baru</span>
                     </header>
 
-                    <form x-data="{ fileName: '' }" method="POST" action="{{ route('keluhan.premium.store', $draftDoctor) }}" enctype="multipart/form-data" class="flex min-h-0 flex-1 flex-col">
+                    <form
+                        x-data="{ fileName: '' }"
+                        method="POST"
+                        action="{{ route('keluhan.premium.store', $draftDoctor) }}"
+                        enctype="multipart/form-data"
+                        data-keluhan-confirm-form
+                        data-confirm-title="Yakin ingin mengirim keluhan?"
+                        data-confirm-desc="Topik dan pesan pertama ini akan langsung dikirim sebagai permintaan konsultasi ke {{ $draftDoctor->name }}."
+                        data-confirm-button="Ya, Kirim"
+                        data-loading-title="Sedang mengirim keluhan..."
+                        data-loading-desc="Mohon tunggu sebentar, permintaan konsultasi Anda sedang diteruskan ke dokter."
+                        data-success-title="Keluhan Berhasil Dikirim"
+                        data-success-desc="Permintaan konsultasi telah diterima. Klik tombol di bawah untuk membuka ruang percakapan."
+                        data-done-label="Buka Percakapan"
+                        class="flex min-h-0 flex-1 flex-col"
+                    >
                         @csrf
                         <div class="flex flex-1 flex-col justify-between gap-6 overflow-y-auto px-6 py-6">
                             <div class="mx-auto max-w-md rounded-full bg-[#F4F8F7] px-4 py-1.5 text-center text-[12px] text-[#6E8580]">

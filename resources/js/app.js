@@ -1,5 +1,6 @@
 import './bootstrap';
 import './premium-payment';
+import './keluhan-submit-modal';
 
 import Alpine from 'alpinejs';
 

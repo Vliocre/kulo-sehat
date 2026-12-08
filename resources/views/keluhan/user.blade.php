@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ ($pageMode ?? 'consultations') === 'doctors' ? 'Pilih Dokter - Helavio' : 'Konsultasi & Keluhan Dokter - Helavio' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
@@ -271,7 +272,20 @@
                         <h2 class="text-[17px] font-bold text-[#0F2623]">Kirim Keluhan Gratis</h2>
                         <p class="mt-1 text-[13px] text-[#6E8580]">Tuliskan gejala Anda dengan jelas. Dokter umum akan memberikan satu jawaban tertulis.</p>
 
-                        <form method="POST" action="{{ route('keluhan.store') }}" enctype="multipart/form-data" class="mt-4 space-y-3.5">
+                        <form
+                            method="POST"
+                            action="{{ route('keluhan.store') }}"
+                            enctype="multipart/form-data"
+                            data-keluhan-confirm-form
+                            data-confirm-title="Yakin ingin mengirim keluhan?"
+                            data-confirm-desc="Pastikan judul, detail gejala, dan lampiran foto sudah sesuai sebelum diteruskan ke dokter."
+                            data-confirm-button="Ya, Kirim"
+                            data-loading-title="Sedang mengirim keluhan..."
+                            data-loading-desc="Mohon tunggu sebentar, keluhan Anda sedang diteruskan ke dokter Helavio."
+                            data-success-title="Keluhan Berhasil Dikirim"
+                            data-success-desc="Keluhan Anda sudah masuk ke antrean dokter. Jawaban dapat dipantau langsung di riwayat keluhan."
+                            class="mt-4 space-y-3.5"
+                        >
                             @csrf
                             <div>
                                 <label for="keluhan-judul" class="mb-1.5 block text-[13px] font-semibold text-[#0F2623]">Judul Keluhan</label>
